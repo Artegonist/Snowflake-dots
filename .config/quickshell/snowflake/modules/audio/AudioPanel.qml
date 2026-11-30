@@ -646,7 +646,8 @@ PanelWindow {
         property bool open: false
 
         Layout.fillWidth: true
-        implicitHeight: dsLabel.height + 4 + headerBtn.height
+        readonly property real baseHeight: dsLabel.height + 4 + headerBtn.height
+        implicitHeight: selector.baseHeight + dropdown.height
         z: selector.open ? 100 : 1
 
         Connections {
@@ -678,8 +679,6 @@ PanelWindow {
             bottomLeftRadius: selector.open ? 0 : 6
             bottomRightRadius: selector.open ? 0 : 6
             color: selector.root.bgTrack
-            border.width: (headerHover.hovered && !selector.open) ? 2 : 0
-            border.color: selector.root.accentPrimary
 
             HoverHandler {
                 id: headerHover
@@ -742,18 +741,29 @@ PanelWindow {
                 anchors.fill: parent
                 model: selector.devices
                 clip: true
+                interactive: false
                 boundsBehavior: Flickable.StopAtBounds
 
-                delegate: Rectangle {
+                property int hoverIndex: -1
+
+                delegate: Item {
+                    id: delegateItem
                     width: list.width
                     height: 34
 
                     readonly property bool isCurrent: selector.currentNode && modelData.id === selector.currentNode.id
 
-                    color: itemArea.containsMouse ? selector.root.accentSecondary
-                         : (isCurrent ? Qt.rgba(1, 1, 1, 0.06) : "transparent")
+                    Rectangle {
+                        anchors.fill: parent
+                        anchors.leftMargin: 2
+                        anchors.rightMargin: 2
+                        anchors.bottomMargin: index === list.count - 1 ? 2 : 0
+                        radius: 4
+                        color: list.hoverIndex === index ? selector.root.accentSecondary
+                             : (delegateItem.isCurrent ? Qt.rgba(1, 1, 1, 0.06) : "transparent")
 
-                    Behavior on color { ColorAnimation { duration: 120 } }
+                        Behavior on color { ColorAnimation { duration: 120 } }
+                    }
 
                     Text {
                         anchors.fill: parent
@@ -761,22 +771,39 @@ PanelWindow {
                         anchors.rightMargin: 10
                         verticalAlignment: Text.AlignVCenter
                         text: modelData.nickname || modelData.description || modelData.name
-                        color: parent.isCurrent ? selector.root.accentPrimary : selector.root.textMain
+                        color: delegateItem.isCurrent ? selector.root.accentPrimary : selector.root.textMain
                         font.pixelSize: selector.fontSize
-                        font.bold: parent.isCurrent
+                        font.bold: delegateItem.isCurrent
                         elide: Text.ElideRight
                     }
+                }
+            }
 
-                    MouseArea {
-                        id: itemArea
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            selector.deviceSelected(modelData)
-                            selector.open = false
-                        }
+            MouseArea {
+                anchors.fill: parent
+                enabled: selector.open
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+
+                onPositionChanged: (mouse) => list.hoverIndex = list.indexAt(mouse.x, mouse.y + list.contentY)
+                onExited: list.hoverIndex = -1
+                onClicked: (mouse) => {
+                    const i = list.indexAt(mouse.x, mouse.y + list.contentY)
+                    if (i >= 0) {
+                        selector.deviceSelected(selector.devices[i])
+                        selector.open = false
                     }
+                }
+                onWheel: (wheel) => {
+                    const maxY = Math.max(0, list.contentHeight - list.height)
+                    list.contentY = Math.max(0, Math.min(maxY, list.contentY - wheel.angleDelta.y / 2))
+                }
+            }
+
+            Connections {
+                target: selector
+                function onOpenChanged() {
+                    if (!selector.open) list.hoverIndex = -1
                 }
             }
         }
@@ -786,11 +813,15 @@ PanelWindow {
             anchors.left: headerBtn.left
             anchors.right: headerBtn.right
             anchors.bottom: dropdown.bottom
+            z: 10
             color: "transparent"
             radius: 6
-            border.width: selector.open ? 2 : 0
+            antialiasing: true
+            border.width: 2
             border.color: selector.root.accentPrimary
-            visible: selector.open
+            opacity: (selector.open || headerHover.hovered) ? 1 : 0
+
+            Behavior on opacity { NumberAnimation { duration: 100 } }
         }
     }
 
@@ -824,6 +855,7 @@ PanelWindow {
             DeviceSelector {
                 id: outputSelector
                 Layout.fillWidth: true
+                Layout.alignment: Qt.AlignTop
                 root: page.root
                 label: "Устройство вывода"
                 fontSize: 14
@@ -836,6 +868,7 @@ PanelWindow {
             DeviceSelector {
                 id: inputSelector
                 Layout.fillWidth: true
+                Layout.alignment: Qt.AlignTop
                 root: page.root
                 label: "Устройство ввода"
                 fontSize: 14
@@ -859,8 +892,8 @@ PanelWindow {
         }
 
         ColumnLayout {
-            anchors.top: deviceRow.bottom
-            anchors.topMargin: 14
+            anchors.top: parent.top
+            anchors.topMargin: outputSelector.baseHeight + 14
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.bottom: parent.bottom
@@ -1386,7 +1419,7 @@ PanelWindow {
 
                     Text {
                         anchors.centerIn: parent
-                        text: ""
+                        text: ""
                         font.pixelSize: 14
                         color: eqPage.saveMode ? eqPage.root.bgPanel : eqPage.root.textMain
                     }
@@ -1604,6 +1637,7 @@ PanelWindow {
                     anchors.fill: parent
                     root: root
                     opacity: root.currentTab === "mixer" ? 1 : 0
+                    visible: opacity > 0
                     enabled: root.currentTab === "mixer"
                     y: root.currentTab === "mixer" ? 0 : -10
 
@@ -1615,6 +1649,7 @@ PanelWindow {
                     anchors.fill: parent
                     root: root
                     opacity: root.currentTab === "eq" ? 1 : 0
+                    visible: opacity > 0
                     enabled: root.currentTab === "eq"
                     y: root.currentTab === "eq" ? 0 : 10
 
