@@ -771,7 +771,7 @@ PanelWindow {
                     visible: root.btEnabled
                     clip: true
                     implicitHeight: connectionColumn.implicitHeight + 20
-                    radius: 10
+                    radius: 6
                     color: "transparent"
                     border.width: 2
                     border.color: root.accentPrimary
@@ -1781,7 +1781,7 @@ PanelWindow {
                         Rectangle {
                             Layout.fillWidth: true
                             height: 34
-                            radius: 10
+                            radius: 6
                             color: settingsForgetArea.pressed ? Qt.darker(root.accentPrimary, 1.2)
                                    : settingsForgetArea.containsMouse ? root.accentSecondary : root.accentPrimary
                             scale: settingsForgetArea.pressed ? 0.96 : 1.0
