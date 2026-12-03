@@ -45,7 +45,6 @@ PanelWindow {
         focusGrab.active = false
         root.mask = emptyRegion
         root.expanded = false
-        root.closeDeviceSettings()
         if (restoreWorkspace)
             returnToWorkspaceTimer.start()
     }
@@ -212,10 +211,6 @@ PanelWindow {
     property var autoConnectAttempts: ({})
     readonly property int autoConnectCooldownMs: 20000
     property var wasOursAt: ({})
-
-    property bool deviceSettingsVisible: false
-    property var activeSettingsDevice: null
-    property string renameText: ""
 
     readonly property string stateDir: Quickshell.env("HOME") + "/.local/state/quickshell"
     readonly property string stateFilePath: root.stateDir + "/bluetooth-panel.state"
@@ -397,8 +392,6 @@ PanelWindow {
 
     function forgetDevice(device) {
         if (!device) return
-        if (root.activeSettingsDevice === device)
-            root.closeDeviceSettings()
         root.endOp(device.dbusPath)
         const attempts = root.autoConnectAttempts
         delete attempts[device.dbusPath]
@@ -412,25 +405,6 @@ PanelWindow {
     function toggleTrust(device) {
         if (!device) return
         device.trusted = !device.trusted
-    }
-
-    function openDeviceSettings(device) {
-        root.activeSettingsDevice = device
-        root.renameText = device.name
-        root.deviceSettingsVisible = true
-    }
-
-    function closeDeviceSettings() {
-        root.deviceSettingsVisible = false
-        root.activeSettingsDevice = null
-        card.forceActiveFocus()
-    }
-
-    function applyRename() {
-        const dev = root.activeSettingsDevice
-        const newName = root.renameText.trim()
-        if (dev && newName.length > 0 && newName !== dev.name)
-            dev.name = newName
     }
 
     function batteryText(device) {
@@ -633,12 +607,7 @@ PanelWindow {
         scale: 0.85
 
         focus: true
-        Keys.onEscapePressed: {
-            if (root.deviceSettingsVisible)
-                root.closeDeviceSettings()
-            else
-                root.hide()
-        }
+        Keys.onEscapePressed: root.hide()
 
         //----------------ANIMATIONS----------------
         SequentialAnimation {
@@ -931,24 +900,6 @@ PanelWindow {
                                     Layout.fillWidth: true
                                     spacing: 8
 
-                                    Rectangle {
-                                        width: 22; height: 22; radius: 11
-                                        color: gearArea.containsMouse ? root.accentSecondary : "transparent"
-                                        Text {
-                                            anchors.centerIn: parent
-                                            text: "󰒓"
-                                            font.pixelSize: 12
-                                            color: root.textDim
-                                        }
-                                        MouseArea {
-                                            id: gearArea
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: root.openDeviceSettings(connectedBlock.device)
-                                        }
-                                    }
-
                                     RowLayout {
                                         spacing: 4
                                         visible: connectedBlock.device.batteryAvailable
@@ -1055,6 +1006,69 @@ PanelWindow {
                                     }
 
                                     Item { Layout.fillWidth: true }
+                                }
+
+                                Rectangle {
+                                    id: trustRow
+                                    Layout.fillWidth: true
+                                    height: 34
+                                    radius: 6
+                                    color: trustArea.containsMouse ? root.bgTrack : "transparent"
+                                    border.width: 1
+                                    border.color: root.separatorColor
+
+                                    Behavior on color { ColorAnimation { duration: 120 } }
+
+                                    readonly property bool trusted: connectedBlock.device.trusted
+
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 10
+                                        anchors.rightMargin: 10
+                                        spacing: 10
+
+                                        Rectangle {
+                                            width: 34; height: 18; radius: 9
+                                            color: trustRow.trusted ? root.accentPrimary : root.bgInput
+                                            border.width: trustRow.trusted ? 0 : 1
+                                            border.color: root.separatorColor
+
+                                            Behavior on color { ColorAnimation { duration: 150 } }
+
+                                            Rectangle {
+                                                width: 12; height: 12; radius: 6
+                                                color: root.bgPanel
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                x: trustRow.trusted ? parent.width - width - 3 : 3
+                                                Behavior on x { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                                            }
+                                        }
+
+                                        Text {
+                                            text: trustRow.trusted ? "Доверенное устройство" : "Сделать доверенным"
+                                            color: root.textMain
+                                            font.pixelSize: 12
+                                            elide: Text.ElideRight
+                                            horizontalAlignment: Text.AlignRight
+                                            Layout.fillWidth: true
+                                        }
+
+                                        Text {
+                                            text: "󰕥"
+                                            font.pixelSize: 14
+                                            color: trustRow.trusted ? root.accentPrimary : root.textDim
+
+                                            Behavior on color { ColorAnimation { duration: 150 } }
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        id: trustArea
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: root.toggleTrust(connectedBlock.device)
+                                    }
                                 }
 
                                 Rectangle {
@@ -1189,8 +1203,8 @@ PanelWindow {
                             RowLayout {
                                 z: 1
                                 anchors.fill: parent
-                                anchors.leftMargin: 6
-                                anchors.rightMargin: 10
+                                anchors.leftMargin: 0
+                                anchors.rightMargin: 0
                                 spacing: 10
 
 
@@ -1421,8 +1435,8 @@ PanelWindow {
                         width: 34
                         height: 34
                         radius: 6
-                        anchors.topMargin: 24
-                        anchors.leftMargin: 24
+                        anchors.topMargin: 25
+                        anchors.leftMargin: 20
                     }
                 }
             ]
@@ -1535,276 +1549,6 @@ PanelWindow {
                     pressHandled = true
                     resetFill()
                     root.setAdapterEnabled(false)
-                }
-            }
-        }
-
-        //----------------SETTINGS----------------
-        Rectangle {
-            anchors.fill: parent
-            z: 30
-            radius: 8
-            color: Qt.rgba(0, 0, 0, 0.55)
-            visible: root.deviceSettingsVisible
-            opacity: root.deviceSettingsVisible ? 1 : 0
-
-            Behavior on opacity { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-
-            MouseArea {
-                anchors.fill: parent
-                hoverEnabled: true
-                onClicked: {}
-                onWheel: function(wheel) { wheel.accepted = true }
-            }
-
-            Rectangle {
-                width: parent.width - 40
-                anchors.centerIn: parent
-                radius: 18
-                color: root.bgPanel
-                border.width: 2
-                border.color: root.accentPrimary
-                height: settingsColumn.height + 32
-
-                ColumnLayout {
-                    id: settingsColumn
-                    anchors.centerIn: parent
-                    width: parent.width - 32
-                    spacing: 12
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 8
-
-                        Text {
-                            text: root.activeSettingsDevice ? root.activeSettingsDevice.name : ""
-                            color: root.textMain
-                            font.pixelSize: 15
-                            font.bold: true
-                            elide: Text.ElideRight
-                            horizontalAlignment: Text.AlignRight
-                            Layout.fillWidth: true
-                        }
-
-                        Item {
-                            width: 20; height: 20
-
-                            readonly property string iconPath:
-                                root.activeSettingsDevice ? root.safeIconPath(root.activeSettingsDevice.icon) : ""
-
-                            Image {
-                                anchors.fill: parent
-                                visible: parent.iconPath !== ""
-                                source: parent.iconPath
-                            }
-                            Text {
-                                anchors.centerIn: parent
-                                visible: parent.iconPath === ""
-                                text: root.activeSettingsDevice ? root.fallbackGlyph(root.activeSettingsDevice.icon) : "󰂯"
-                                font.pixelSize: 13
-                                color: root.textDim
-                            }
-                        }
-                    }
-
-                    //----------------RENAME----------------
-                    Rectangle {
-                        Layout.fillWidth: true
-                        height: 38
-                        radius: 12
-                        color: root.bgInput
-                        border.width: 1
-                        border.color: renameField.activeFocus ? root.accentPrimary : root.separatorColor
-
-                        Behavior on border.color { ColorAnimation { duration: 120 } }
-
-                        TextInput {
-                            id: renameField
-                            anchors.fill: parent
-                            anchors.leftMargin: 12
-                            anchors.rightMargin: 12
-                            verticalAlignment: TextInput.AlignVCenter
-                            color: root.inputTextColor
-                            font.pixelSize: 13
-                            clip: true
-                            text: root.renameText
-                            onTextChanged: root.renameText = text
-                            Keys.onReturnPressed: root.applyRename()
-                            Keys.onEscapePressed: root.closeDeviceSettings()
-                        }
-                    }
-
-                    //----------------BATTERY----------------
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 8
-                        visible: root.activeSettingsDevice && root.activeSettingsDevice.batteryAvailable
-
-                        Item { Layout.fillWidth: true }
-
-                        Text {
-                            text: "Заряд: "
-                                  + (root.activeSettingsDevice ? root.batteryText(root.activeSettingsDevice) : "")
-                            color: root.textMain
-                            font.pixelSize: 13
-                        }
-                        Text {
-                            text: root.activeSettingsDevice
-                                  ? root.batteryIcon(Math.round(root.activeSettingsDevice.battery * 100)) : ""
-                            font.pixelSize: 14
-                            color: root.accentPrimary
-                        }
-                    }
-
-                    //----------------TRUST----------------
-                    Rectangle {
-                        id: trustRow
-                        Layout.fillWidth: true
-                        height: 42
-                        radius: 12
-                        color: trustArea.containsMouse ? root.bgTrack : "transparent"
-                        border.width: 1
-                        border.color: root.separatorColor
-
-                        Behavior on color { ColorAnimation { duration: 120 } }
-
-                        readonly property bool trusted:
-                            root.activeSettingsDevice ? root.activeSettingsDevice.trusted : false
-
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.leftMargin: 12
-                            anchors.rightMargin: 12
-                            spacing: 10
-
-                            Rectangle {
-                                id: trustSwitch
-                                width: 38; height: 20; radius: 10
-                                color: trustRow.trusted ? root.accentPrimary : root.bgInput
-                                border.width: trustRow.trusted ? 0 : 1
-                                border.color: root.separatorColor
-
-                                Behavior on color { ColorAnimation { duration: 150 } }
-
-                                Rectangle {
-                                    width: 14; height: 14; radius: 7
-                                    color: root.bgPanel
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    x: trustRow.trusted ? parent.width - width - 3 : 3
-                                    Behavior on x { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-                                }
-                            }
-
-                            Text {
-                                text: trustRow.trusted ? "Доверенное устройство" : "Сделать доверенным"
-                                color: root.textMain
-                                font.pixelSize: 12
-                                elide: Text.ElideRight
-                                horizontalAlignment: Text.AlignRight
-                                Layout.fillWidth: true
-                            }
-
-                            Text {
-                                text: "󰕥"
-                                font.pixelSize: 14
-                                color: trustRow.trusted ? root.accentPrimary : root.textDim
-
-                                Behavior on color { ColorAnimation { duration: 150 } }
-                            }
-                        }
-
-                        MouseArea {
-                            id: trustArea
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.toggleTrust(root.activeSettingsDevice)
-                        }
-                    }
-
-                    //----------------ANC----------------
-                    Rectangle {
-                        Layout.fillWidth: true
-                        implicitHeight: ancNote.implicitHeight + 16
-                        radius: 12
-                        color: root.bgTrack
-                        opacity: 0.7
-
-                        Text {
-                            id: ancNote
-                            anchors.fill: parent
-                            anchors.margins: 8
-                            text: "Управление шумоподавлением недоступно через системный Bluetooth: "
-                                + "Nothing Ear использует закрытый протокол, а не стандартный BlueZ. "
-                                + "Настраивается только в приложении Nothing X (Android/iOS)."
-                            color: root.textDim
-                            font.pixelSize: 10
-                            wrapMode: Text.WordWrap
-                        }
-                    }
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 10
-
-                        Rectangle {
-                            Layout.fillWidth: true
-                            height: 34
-                            radius: 12
-                            color: doneArea.pressed ? Qt.darker(root.accentPrimary, 1.15)
-                                   : doneArea.containsMouse ? root.accentSecondary : root.accentPrimary
-                            scale: doneArea.pressed ? 0.96 : 1.0
-
-                            Behavior on color { ColorAnimation { duration: 120 } }
-                            Behavior on scale { NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
-
-                            Text {
-                                anchors.centerIn: parent
-                                text: "Готово"
-                                color: root.bgPanel
-                                font.pixelSize: 12
-                                font.bold: true
-                            }
-
-                            MouseArea {
-                                id: doneArea
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    root.applyRename()
-                                    root.closeDeviceSettings()
-                                }
-                            }
-                        }
-
-                        Rectangle {
-                            Layout.fillWidth: true
-                            height: 34
-                            radius: 6
-                            color: settingsForgetArea.pressed ? Qt.darker(root.accentPrimary, 1.2)
-                                   : settingsForgetArea.containsMouse ? root.accentSecondary : root.accentPrimary
-                            scale: settingsForgetArea.pressed ? 0.96 : 1.0
-
-                            Behavior on color { ColorAnimation { duration: 120 } }
-                            Behavior on scale { NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
-
-                            Text {
-                                anchors.centerIn: parent
-                                text: "Забыть"
-                                color: root.bgPanel
-                                font.pixelSize: 13
-                            }
-
-                            MouseArea {
-                                id: settingsForgetArea
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.forgetDevice(root.activeSettingsDevice)
-                            }
-                        }
-                    }
                 }
             }
         }
