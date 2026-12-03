@@ -1419,7 +1419,7 @@ PanelWindow {
 
                     Text {
                         anchors.centerIn: parent
-                        text: ""
+                        text: ""
                         font.pixelSize: 14
                         color: eqPage.saveMode ? eqPage.root.bgPanel : eqPage.root.textMain
                     }
