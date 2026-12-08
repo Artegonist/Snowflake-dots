@@ -706,7 +706,7 @@ PanelWindow {
 
                     Item {
                         width: 44
-                        height: 24
+                        height: 34
                     }
 
                     Item { Layout.fillWidth: true }
@@ -742,7 +742,7 @@ PanelWindow {
                     implicitHeight: connectionColumn.implicitHeight + 20
                     radius: 6
                     color: "transparent"
-                    border.width: 2
+                    border.width: 3
                     border.color: root.accentPrimary
                     property real changeOpacity: 1
                     property real changeScale: 1
@@ -1078,7 +1078,7 @@ PanelWindow {
                             id: refreshIcon
                             anchors.centerIn: parent
                             text: "󰑐"
-                            font.pixelSize: 14
+                            font.pixelSize: 13
                             color: root.bgPanel
 
                             RotationAnimation on rotation {
