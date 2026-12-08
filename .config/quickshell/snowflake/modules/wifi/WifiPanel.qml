@@ -970,7 +970,6 @@ PanelWindow {
     }
 
     //----------------LAYOUT----------------
-    // Всё содержимое рисуется в эталонном размере и масштабируется целиком
     Item {
         id: scaler
         width: 380
@@ -1057,8 +1056,11 @@ PanelWindow {
         //----------------CONTENT----------------
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: 24
-            spacing: 14
+            anchors.topMargin: 25
+            anchors.bottomMargin: 20
+            anchors.leftMargin: 20
+            anchors.rightMargin: 20
+            spacing: 8
             visible: root.wifiEnabled
 
             //----------------HEADER----------------
@@ -1097,7 +1099,7 @@ PanelWindow {
 
                     Item {
                         width: 44
-                        height: 24
+                        height: 34
                     }
                 }
 
@@ -1108,9 +1110,9 @@ PanelWindow {
                     visible: root.wifiEnabled
                     clip: true
                     implicitHeight: connectionColumn.implicitHeight + 20
-                    radius: 10
+                    radius: 6
                     color: "transparent"
-                    border.width: 1
+                    border.width: 3
                     border.color: root.accentPrimary
                     property real changeOpacity: 1
                     property real changeScale: 1
@@ -1233,8 +1235,8 @@ PanelWindow {
 
                             Rectangle {
                                 implicitWidth: connectionColumn.actionButtonWidth
-                                height: 28
-                                radius: 10
+                                height: 34
+                                radius: 6
                                 color: forgetArea.pressed ? Qt.darker(root.accentPrimary, 1.2)
                                        : forgetArea.containsMouse ? root.accentSecondary : root.accentPrimary
                                 scale: forgetArea.pressed ? 0.95 : 1.0
@@ -1247,7 +1249,7 @@ PanelWindow {
                                     anchors.centerIn: parent
                                     text: "Забыть"
                                     color: root.bgPanel
-                                    font.pixelSize: 12
+                                    font.pixelSize: 13
                                 }
 
                                 MouseArea {
@@ -1261,8 +1263,8 @@ PanelWindow {
 
                             Rectangle {
                                 implicitWidth: connectionColumn.actionButtonWidth
-                                height: 28
-                                radius: 10
+                                height: 34
+                                radius: 6
                                 color: disconnectArea.pressed ? Qt.darker(root.accentPrimary, 1.2)
                                        : disconnectArea.containsMouse ? root.accentSecondary : root.accentPrimary
                                 scale: disconnectArea.pressed ? 0.95 : 1.0
@@ -1275,7 +1277,7 @@ PanelWindow {
                                     anchors.centerIn: parent
                                     text: "Отключить"
                                     color: root.bgPanel
-                                    font.pixelSize: 12
+                                    font.pixelSize: 13
                                 }
 
                                 MouseArea {
@@ -1303,18 +1305,18 @@ PanelWindow {
                     visible: root.wifiEnabled
 
                     Text {
-                        text: "Доступные сети"
+                        text: "Сохранённые "
                         color: root.textDim
-                        font.pixelSize: 12
+                        font.pixelSize: 13
                     }
 
                     Item { Layout.fillWidth: true }
 
                     Rectangle {
                         id: refreshButton
-                        width: 30
-                        height: 30
-                        radius: 15
+                        width: 34
+                        height: 34
+                        radius: 17
                         color: refreshArea.pressed ? Qt.darker(root.accentPrimary, 1.2)
                                : refreshArea.containsMouse ? root.accentSecondary : root.accentPrimary
                         scale: refreshArea.pressed ? 0.88 : 1.0
@@ -1326,7 +1328,7 @@ PanelWindow {
                             id: refreshIcon
                             anchors.centerIn: parent
                             text: "󰑐"
-                            font.pixelSize: 14
+                            font.pixelSize: 13
                             color: root.bgPanel
 
                             RotationAnimation on rotation {
@@ -1354,7 +1356,7 @@ PanelWindow {
                     visible: root.errorText !== ""
                     text: root.errorText
                     color: root.accentText
-                    font.pixelSize: 12
+                    font.pixelSize: 13
                     wrapMode: Text.WordWrap
                 }
             }
@@ -1364,6 +1366,8 @@ PanelWindow {
                 id: networkList
                 Layout.fillWidth: true
                 Layout.fillHeight: true
+                Layout.leftMargin: -10
+                Layout.rightMargin: -10
                 clip: true
                 visible: root.wifiEnabled
                 contentHeight: networkColumn.height
@@ -1403,7 +1407,7 @@ PanelWindow {
                             property bool wasActive: false
                             Layout.fillWidth: true
                             height: 48
-                            radius: 12
+                            radius: 6
                             color: modelData.active ? root.workspaceActive
                                    : (netArea.containsMouse || forgetNetworkArea.containsMouse) ? root.bgTrack : "transparent"
                             scale: netArea.pressed ? 0.98 : 1.0
@@ -1459,7 +1463,7 @@ PanelWindow {
                                 Text {
                                     text: modelData.ssid
                                     color: modelData.active ? root.bgPanel : root.textMain
-                                    font.pixelSize: 13
+                                    font.pixelSize: 15
                                     font.bold: modelData.active
                                     elide: Text.ElideRight
                                     Layout.fillWidth: true
@@ -1471,7 +1475,7 @@ PanelWindow {
                                     enabled: !root.busy && !root.passwordPromptVisible
                                     implicitWidth: forgetNetworkLabel.implicitWidth + 14
                                     height: 24
-                                    radius: 8
+                                    radius: 6
                                     color: forgetNetworkArea.pressed ? Qt.darker(root.accentPrimary, 1.2)
                                            : forgetNetworkArea.containsMouse ? root.accentSecondary : root.accentPrimary
                                     opacity: enabled ? 1 : 0.55
@@ -1486,7 +1490,7 @@ PanelWindow {
                                         anchors.centerIn: parent
                                         text: "Забыть"
                                         color: root.bgPanel
-                                        font.pixelSize: 11
+                                        font.pixelSize: 13
                                     }
 
                                     MouseArea {
@@ -1549,16 +1553,6 @@ PanelWindow {
                         }
                     }
 
-                    Text {
-                        Layout.fillWidth: true
-                        Layout.leftMargin: 10
-                        visible: savedNetworkModel.count > 0
-                        text: "Сохранённые"
-                        color: root.textDim
-                        font.pixelSize: 11
-                        elide: Text.ElideRight
-                    }
-
                     Repeater {
                         model: savedNetworkModel
                         delegate: networkRowDelegate
@@ -1575,11 +1569,11 @@ PanelWindow {
 
                     Text {
                         Layout.fillWidth: true
-                        Layout.leftMargin: 10
                         visible: newNetworkModel.count > 0
+                        Layout.leftMargin: 10
                         text: "Новые"
                         color: root.textDim
-                        font.pixelSize: 11
+                        font.pixelSize: 13
                         elide: Text.ElideRight
                     }
 
@@ -1594,7 +1588,7 @@ PanelWindow {
                         visible: root.availableNetworks.length === 0 && !root.scanning
                         text: "Сети не найдены"
                         color: root.textDim
-                        font.pixelSize: 12
+                        font.pixelSize: 13
                         horizontalAlignment: Text.AlignHCenter
                     }
                 }
@@ -1631,7 +1625,7 @@ PanelWindow {
                         target: wifiToggleButton
                         width: 120
                         height: 120
-                        radius: 28
+                        radius: 10
                     }
                 },
                 State {
@@ -1645,11 +1639,11 @@ PanelWindow {
                     }
                     PropertyChanges {
                         target: wifiToggleButton
-                        width: 36
-                        height: 36
-                        radius: 10
-                        anchors.topMargin: 24
-                        anchors.rightMargin: 24
+                        width: 34
+                        height: 34
+                        radius: 6
+                        anchors.topMargin: 25
+                        anchors.rightMargin: 20
                     }
                 }
             ]
@@ -1770,7 +1764,7 @@ PanelWindow {
         Rectangle {
             anchors.fill: parent
             z: 30
-            radius: 8
+            radius: 6
             color: Qt.rgba(0, 0, 0, 0.55)
             visible: root.passwordPromptVisible
             opacity: root.passwordPromptVisible ? 1 : 0
@@ -1787,9 +1781,9 @@ PanelWindow {
             Rectangle {
                 width: parent.width - 40
                 anchors.centerIn: parent
-                radius: 18
+                radius: 6
                 color: root.bgPanel
-                border.width: 2
+                border.width: 3
                 border.color: root.accentPrimary
                 height: promptColumn.height + 32
 
@@ -1811,9 +1805,9 @@ PanelWindow {
                     Rectangle {
                         Layout.fillWidth: true
                         height: 38
-                        radius: 12
+                        radius: 6
                         color: root.bgInput
-                        border.width: 1
+                        border.width: 3
                         border.color: passwordField.activeFocus ? root.accentPrimary : root.separatorColor
 
                         Behavior on border.color { ColorAnimation { duration: 120 } }
@@ -1841,7 +1835,7 @@ PanelWindow {
                         Rectangle {
                             Layout.fillWidth: true
                             height: 34
-                            radius: 12
+                            radius: 6
                             color: cancelArea.pressed ? Qt.darker(root.accentPrimary, 1.2)
                                    : cancelArea.containsMouse ? root.accentSecondary : root.accentPrimary
                             scale: cancelArea.pressed ? 0.96 : 1.0
@@ -1853,7 +1847,7 @@ PanelWindow {
                                 anchors.centerIn: parent
                                 text: "Отмена"
                                 color: root.bgPanel
-                                font.pixelSize: 12
+                                font.pixelSize: 13
                             }
 
                             MouseArea {
@@ -1868,7 +1862,7 @@ PanelWindow {
                         Rectangle {
                             Layout.fillWidth: true
                             height: 34
-                            radius: 12
+                            radius: 6
                             color: connectArea.pressed ? Qt.darker(root.accentPrimary, 1.15)
                                    : connectArea.containsMouse ? root.accentSecondary : root.accentPrimary
                             opacity: passwordField.text.length > 0 ? 1.0 : 0.5
@@ -1881,7 +1875,7 @@ PanelWindow {
                                 anchors.centerIn: parent
                                 text: "Подключить"
                                 color: root.bgPanel
-                                font.pixelSize: 12
+                                font.pixelSize: 13
                                 font.bold: true
                             }
 
