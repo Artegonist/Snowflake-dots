@@ -11,6 +11,7 @@ import "../../services"
 PanelWindow {
     id: root
 
+    //----------------WINDOW----------------
     visible: false
     focusable: true
     WlrLayershell.keyboardFocus: root.expanded ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
@@ -85,10 +86,12 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
 
     color: "transparent"
+    // ------------------------- UI SCALE -------------------------
     readonly property real uiScale: UiScale.scaleFor("bluetooth", root.screen, 380, 540)
     implicitWidth: Math.round(380 * root.uiScale)
     implicitHeight: Math.round(540 * root.uiScale)
 
+    //----------------COLORS----------------
     readonly property color accentPrimary:   Theme.accentPrimary
     readonly property color accentSecondary: Theme.accentSecondary
     readonly property color bgPanelWaybar:   Theme.bgPanelWaybar
@@ -107,6 +110,7 @@ PanelWindow {
     readonly property color borderColor: accentPrimary
     readonly property color separatorColor: Qt.rgba(1, 1, 1, 0.08)
 
+    //----------------STATE----------------
     readonly property var adapter: Bluetooth.defaultAdapter
     readonly property bool btEnabled: root.adapter ? root.adapter.enabled : false
     readonly property bool scanning: root.adapter ? root.adapter.discovering : false
@@ -184,6 +188,7 @@ PanelWindow {
     onBtEnabledChanged: root.scheduleRebuild()
     Component.onCompleted: root.rebuildLists()
 
+    //----------------OPS----------------
     property var deviceOps: ({})
     property int opsVersion: 0
     property string errorText: ""
@@ -202,6 +207,7 @@ PanelWindow {
         onTriggered: root.errorText = ""
     }
 
+    //----------------AUTOCONNECT----------------
     property var autoConnectAttempts: ({})
     readonly property int autoConnectCooldownMs: 20000
     property var wasOursAt: ({})
@@ -285,6 +291,7 @@ PanelWindow {
         root.opsVersion++
     }
 
+    //----------------FUNCTIONS----------------
     function refreshAll() {
         root.scanDevices()
     }
@@ -420,6 +427,7 @@ PanelWindow {
         return "Доступно"
     }
 
+    //----------------REACTIVE----------------
     Repeater {
         model: root.adapter ? root.adapter.devices : null
         delegate: Item {
@@ -519,6 +527,7 @@ PanelWindow {
         }
     }
 
+    //----------------TIMERS----------------
     Timer {
         interval: 12000
         running: root.expanded && root.btEnabled
@@ -562,6 +571,7 @@ PanelWindow {
         if (!root.expanded) root.stopScan()
     }
 
+    //----------------FOCUS----------------
     HyprlandFocusGrab {
         id: focusGrab
         windows: [root]
@@ -573,6 +583,7 @@ PanelWindow {
             root.expanded = true
     }
 
+    //----------------LAYOUT----------------
     Item {
         id: scaler
         width: 380
@@ -598,6 +609,7 @@ PanelWindow {
         focus: true
         Keys.onEscapePressed: root.hide()
 
+        //----------------ANIMATIONS----------------
         SequentialAnimation {
             id: openAnim
 
@@ -666,6 +678,7 @@ PanelWindow {
             }
         }
 
+        //----------------CONTENT----------------
         ColumnLayout {
             anchors.fill: parent
             anchors.topMargin: 25
@@ -675,6 +688,7 @@ PanelWindow {
             spacing: 8
             visible: root.btEnabled
 
+            //----------------HEADER----------------
             ColumnLayout {
                 id: topSection
                 Layout.fillWidth: true
@@ -719,6 +733,7 @@ PanelWindow {
                     }
                 }
 
+                //----------------CONNECTED----------------
                 Rectangle {
                     id: connectionInfo
                     Layout.fillWidth: true
@@ -1042,6 +1057,7 @@ PanelWindow {
                     visible: root.btEnabled
                 }
 
+                //----------------DEVICES----------------
                 RowLayout {
                     Layout.fillWidth: true
                     visible: root.btEnabled
@@ -1103,6 +1119,7 @@ PanelWindow {
                 }
             }
 
+            //----------------LIST----------------
             Flickable {
                 id: deviceList
                 Layout.fillWidth: true
@@ -1328,6 +1345,7 @@ PanelWindow {
             }
         }
 
+        //----------------TOGGLE----------------
         Rectangle {
             id: btToggleButton
             z: 20
