@@ -11,7 +11,6 @@ import "../../services"
 PanelWindow {
     id: root
 
-    //----------------WINDOW----------------
     visible: false
     focusable: true
     WlrLayershell.keyboardFocus: root.expanded ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
@@ -86,12 +85,10 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
 
     color: "transparent"
-    // ------------------------- UI SCALE -------------------------
     readonly property real uiScale: UiScale.scaleFor("bluetooth", root.screen, 380, 540)
     implicitWidth: Math.round(380 * root.uiScale)
     implicitHeight: Math.round(540 * root.uiScale)
 
-    //----------------COLORS----------------
     readonly property color accentPrimary:   Theme.accentPrimary
     readonly property color accentSecondary: Theme.accentSecondary
     readonly property color bgPanelWaybar:   Theme.bgPanelWaybar
@@ -110,7 +107,6 @@ PanelWindow {
     readonly property color borderColor: accentPrimary
     readonly property color separatorColor: Qt.rgba(1, 1, 1, 0.08)
 
-    //----------------STATE----------------
     readonly property var adapter: Bluetooth.defaultAdapter
     readonly property bool btEnabled: root.adapter ? root.adapter.enabled : false
     readonly property bool scanning: root.adapter ? root.adapter.discovering : false
@@ -188,7 +184,6 @@ PanelWindow {
     onBtEnabledChanged: root.scheduleRebuild()
     Component.onCompleted: root.rebuildLists()
 
-    //----------------OPS----------------
     property var deviceOps: ({})
     property int opsVersion: 0
     property string errorText: ""
@@ -207,7 +202,6 @@ PanelWindow {
         onTriggered: root.errorText = ""
     }
 
-    //----------------AUTOCONNECT----------------
     property var autoConnectAttempts: ({})
     readonly property int autoConnectCooldownMs: 20000
     property var wasOursAt: ({})
@@ -291,7 +285,6 @@ PanelWindow {
         root.opsVersion++
     }
 
-    //----------------FUNCTIONS----------------
     function refreshAll() {
         root.scanDevices()
     }
@@ -427,7 +420,6 @@ PanelWindow {
         return "Доступно"
     }
 
-    //----------------REACTIVE----------------
     Repeater {
         model: root.adapter ? root.adapter.devices : null
         delegate: Item {
@@ -527,7 +519,6 @@ PanelWindow {
         }
     }
 
-    //----------------TIMERS----------------
     Timer {
         interval: 12000
         running: root.expanded && root.btEnabled
@@ -571,7 +562,6 @@ PanelWindow {
         if (!root.expanded) root.stopScan()
     }
 
-    //----------------FOCUS----------------
     HyprlandFocusGrab {
         id: focusGrab
         windows: [root]
@@ -583,7 +573,6 @@ PanelWindow {
             root.expanded = true
     }
 
-    //----------------LAYOUT----------------
     Item {
         id: scaler
         width: 380
@@ -609,7 +598,6 @@ PanelWindow {
         focus: true
         Keys.onEscapePressed: root.hide()
 
-        //----------------ANIMATIONS----------------
         SequentialAnimation {
             id: openAnim
 
@@ -678,7 +666,6 @@ PanelWindow {
             }
         }
 
-        //----------------CONTENT----------------
         ColumnLayout {
             anchors.fill: parent
             anchors.topMargin: 25
@@ -688,7 +675,6 @@ PanelWindow {
             spacing: 8
             visible: root.btEnabled
 
-            //----------------HEADER----------------
             ColumnLayout {
                 id: topSection
                 Layout.fillWidth: true
@@ -733,7 +719,6 @@ PanelWindow {
                     }
                 }
 
-                //----------------CONNECTED----------------
                 Rectangle {
                     id: connectionInfo
                     Layout.fillWidth: true
@@ -906,7 +891,7 @@ PanelWindow {
                                         Text {
                                             text: root.batteryText(connectedBlock.device)
                                             color: root.textDim
-                                            font.pixelSize: 12
+                                            font.pixelSize: 13
                                         }
                                         Text {
                                             text: root.batteryIcon(Math.round(connectedBlock.device.battery * 100))
@@ -939,7 +924,7 @@ PanelWindow {
                                             anchors.centerIn: parent
                                             visible: parent.iconPath === ""
                                             text: root.fallbackGlyph(connectedBlock.device.icon)
-                                            font.pixelSize: 12
+                                            font.pixelSize: 13
                                             color: root.textDim
                                         }
                                     }
@@ -1006,68 +991,35 @@ PanelWindow {
                                     }
 
                                     Item { Layout.fillWidth: true }
-                                }
 
-                                Rectangle {
-                                    id: trustRow
-                                    Layout.fillWidth: true
-                                    height: 34
-                                    radius: 6
-                                    color: trustArea.containsMouse ? root.bgTrack : "transparent"
-                                    border.width: 1
-                                    border.color: root.separatorColor
+                                    Rectangle {
+                                        id: trustSwitch
+                                        readonly property bool trusted: connectedBlock.device.trusted
 
-                                    Behavior on color { ColorAnimation { duration: 120 } }
+                                        implicitWidth: 34
+                                        implicitHeight: 18
+                                        radius: 9
+                                        Layout.alignment: Qt.AlignVCenter
+                                        color: trustSwitch.trusted ? root.accentPrimary : root.bgInput
+                                        border.width: trustSwitch.trusted ? 0 : 1
+                                        border.color: root.separatorColor
 
-                                    readonly property bool trusted: connectedBlock.device.trusted
-
-                                    RowLayout {
-                                        anchors.fill: parent
-                                        anchors.leftMargin: 10
-                                        anchors.rightMargin: 10
-                                        spacing: 10
+                                        Behavior on color { ColorAnimation { duration: 150 } }
 
                                         Rectangle {
-                                            width: 34; height: 18; radius: 9
-                                            color: trustRow.trusted ? root.accentPrimary : root.bgInput
-                                            border.width: trustRow.trusted ? 0 : 1
-                                            border.color: root.separatorColor
-
-                                            Behavior on color { ColorAnimation { duration: 150 } }
-
-                                            Rectangle {
-                                                width: 12; height: 12; radius: 6
-                                                color: root.bgPanel
-                                                anchors.verticalCenter: parent.verticalCenter
-                                                x: trustRow.trusted ? parent.width - width - 3 : 3
-                                                Behavior on x { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-                                            }
+                                            width: 12; height: 12; radius: 6
+                                            color: root.bgPanel
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            x: trustSwitch.trusted ? parent.width - width - 3 : 3
+                                            Behavior on x { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
                                         }
 
-                                        Text {
-                                            text: trustRow.trusted ? "Доверенное устройство" : "Сделать доверенным"
-                                            color: root.textMain
-                                            font.pixelSize: 12
-                                            elide: Text.ElideRight
-                                            horizontalAlignment: Text.AlignRight
-                                            Layout.fillWidth: true
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            anchors.margins: -8
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: root.toggleTrust(connectedBlock.device)
                                         }
-
-                                        Text {
-                                            text: "󰕥"
-                                            font.pixelSize: 14
-                                            color: trustRow.trusted ? root.accentPrimary : root.textDim
-
-                                            Behavior on color { ColorAnimation { duration: 150 } }
-                                        }
-                                    }
-
-                                    MouseArea {
-                                        id: trustArea
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: root.toggleTrust(connectedBlock.device)
                                     }
                                 }
 
@@ -1090,7 +1042,6 @@ PanelWindow {
                     visible: root.btEnabled
                 }
 
-                //----------------DEVICES----------------
                 RowLayout {
                     Layout.fillWidth: true
                     visible: root.btEnabled
@@ -1136,9 +1087,9 @@ PanelWindow {
                     Item { Layout.fillWidth: true }
 
                     Text {
-                        text: "Устройства"
+                        text: "Сохранённые"
                         color: root.textDim
-                        font.pixelSize: 15
+                        font.pixelSize: 13
                     }
                 }
 
@@ -1152,7 +1103,6 @@ PanelWindow {
                 }
             }
 
-            //----------------LIST----------------
             Flickable {
                 id: deviceList
                 Layout.fillWidth: true
@@ -1336,16 +1286,6 @@ PanelWindow {
                         }
                     }
 
-                    Text {
-                        Layout.fillWidth: true
-                        visible: savedDeviceModel.count > 0
-                        text: "Сохранённые"
-                        color: root.textDim
-                        font.pixelSize: 13
-                        elide: Text.ElideRight
-                        horizontalAlignment: Text.AlignRight
-                    }
-
                     Repeater {
                         model: savedDeviceModel
                         delegate: deviceRowDelegate
@@ -1388,7 +1328,6 @@ PanelWindow {
             }
         }
 
-        //----------------TOGGLE----------------
         Rectangle {
             id: btToggleButton
             z: 20
