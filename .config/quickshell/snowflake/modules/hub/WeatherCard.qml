@@ -1365,8 +1365,8 @@ Item {
                 visible: target !== null
                 x: target ? target.x : 0
                 width: target ? target.width : 0
-                height: 26
-                radius: 13
+                height: 34
+                radius: 6
                 color: root.accentPrimary
 
                 Behavior on x { Anim {} }
@@ -1377,7 +1377,7 @@ Item {
                 id: tabsRow
                 anchors.left: parent.left
                 anchors.right: parent.right
-                spacing: 4
+                spacing: 8
 
                 Repeater {
                     id: tabRepeater
@@ -1386,8 +1386,8 @@ Item {
                         readonly property bool active: index === root.selectedDay
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
-                        height: 26
-                        radius: 13
+                        height: 34
+                        radius: 6
                         color: active ? "transparent"
                                : (tabArea.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(0, 0, 0, 0.18))
 
@@ -1396,7 +1396,7 @@ Item {
                         Text {
                             anchors.centerIn: parent
                             text: modelData.tab
-                            font.pixelSize: 12
+                            font.pixelSize: 13
                             font.bold: parent.active
                             color: parent.active ? root.bgTrack : root.textMain
 
