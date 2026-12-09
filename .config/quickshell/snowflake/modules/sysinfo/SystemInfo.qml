@@ -92,6 +92,7 @@ PanelWindow {
     property int warnTemp: 85
     property bool showGpu: true
 
+    readonly property int tileSpacing: 8
 
     property real gpuFactor: root.showGpu ? 1 : 0
     Behavior on gpuFactor { NumberAnimation { duration: 380; easing.type: Easing.InOutCubic } }
@@ -211,6 +212,21 @@ PanelWindow {
         "  done",
         "  if [ -z \"$g\" ] && command -v nvidia-smi >/dev/null; then",
         "    g=$(nvidia-smi --query-gpu=utilization.gpu --format=csv,noheader,nounits | head -n1)",
+        "  fi",
+        "  g=${g//[^0-9]/}",
+        "  if [ -z \"$g\" ]; then",
+        "    for d in /sys/class/drm/card[0-9]; do",
+        "      for p in \"$d/gt_act_freq_mhz:$d/gt_RP0_freq_mhz\" \\",
+        "               \"$d/gt/gt0/rps_act_freq_mhz:$d/gt/gt0/rps_RP0_freq_mhz\" \\",
+        "               \"$d/device/tile0/gt0/freq0/act_freq:$d/device/tile0/gt0/freq0/max_freq\"; do",
+        "        a=${p%%:*}; m=${p##*:}",
+        "        if [ -r \"$a\" ] && [ -r \"$m\" ]; then",
+        "          av=$(<\"$a\"); mv=$(<\"$m\")",
+        "          [ \"${mv:-0}\" -gt 0 ] && g=$(( av * 100 / mv ))",
+        "          break 2",
+        "        fi",
+        "      done",
+        "    done",
         "  fi",
         "fi",
         "g=${g//[^0-9]/}",
@@ -445,9 +461,9 @@ PanelWindow {
         onToneChanged: water.requestPaint()
         onToneDimChanged: water.requestPaint()
 
-        radius: 10
+        radius: 6
         color: tile.trackColor
-        border.width: 2
+        border.width: 3
         border.color: tile.toneDim
 
         Canvas {
@@ -561,7 +577,6 @@ PanelWindow {
     }
 
     //----------------LAYOUT----------------
-    // Всё содержимое рисуется в эталонном размере и масштабируется целиком
     Item {
         id: scaler
         width: 420
@@ -658,7 +673,10 @@ PanelWindow {
         //----------------CONTENT----------------
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: 20
+            anchors.topMargin: 25
+            anchors.bottomMargin: 20
+            anchors.leftMargin: 20
+            anchors.rightMargin: 20
             spacing: 14
 
             //----------------HEADER----------------
@@ -729,7 +747,7 @@ PanelWindow {
                 id: tilesGrid
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                spacing: 10
+                spacing: root.tileSpacing
                 opacity: 0
 
                 transform: Translate {
@@ -741,7 +759,7 @@ PanelWindow {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     Layout.preferredHeight: 100
-                    spacing: 10
+                    spacing: root.tileSpacing
 
                     MetricTile {
                         Layout.fillWidth: true
@@ -812,8 +830,7 @@ PanelWindow {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     Layout.preferredHeight: 100
-
-                    readonly property real gap: 10
+                    readonly property real gap: root.tileSpacing
                     readonly property real tileW: Math.max(0, (width - gap * (1 + root.gpuFactor)) / (2 + root.gpuFactor))
 
                     MetricTile {
@@ -904,7 +921,7 @@ PanelWindow {
                 Text {
                     text: "Топ программ"
                     color: root.textDim
-                    font.pixelSize: 12
+                    font.pixelSize: 13
                 }
 
                 ColumnLayout {
@@ -948,8 +965,8 @@ PanelWindow {
                 Rectangle {
                     id: btopButton
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 36
-                    radius: 10
+                    Layout.preferredHeight: 34
+                    radius: 6
 
                     color: btopMouse.containsMouse ? root.accentSecondary : root.bgTrack
                     scale: btopMouse.pressed ? 0.96 : 1.0
