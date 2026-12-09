@@ -1172,7 +1172,7 @@ PanelWindow {
         property var root
         property string icon: ""
         property int iconSize: 18
-        property int size: 36
+        property int size: 34
         property bool active: false
         property bool accent: false
         property bool available: true
@@ -1183,7 +1183,7 @@ PanelWindow {
 
         implicitWidth: size
         implicitHeight: size
-        radius: 8
+        radius: 6
         opacity: available ? 1.0 : 0.35
         scale: btnArea.pressed ? 0.93 : 1.0
 
@@ -1347,10 +1347,9 @@ PanelWindow {
             horizontalAlignment: Text.AlignHCenter
             color: page.root.textDim
             font.pixelSize: 13
-            font.italic: true
-            text: page.root.lyricsState === "loading" ? "Ищу текст…"
+            text: page.root.lyricsState === "loading" ? "Ищу текст"
                 : page.root.lyricsState === "none" ? "Текст не найден"
-                : page.root.lyricsState === "error" ? "Не удалось загрузить текст · повторить"
+                : page.root.lyricsState === "error" ? "Не удалось загрузить текст"
                 : "Нет трека"
 
             MouseArea {
@@ -1533,10 +1532,10 @@ PanelWindow {
                 text: !spectrum.root.cavaWanted ? "Пауза"
                     : spectrum.root.cavaState === "missing" ? "Установите cava · повторить"
                     : spectrum.root.cavaState === "error" ? "Недоступно · повторить"
-                    : spectrum.root.cavaState === "starting" ? "Подключение…"
+                    : spectrum.root.cavaState === "starting" ? "Подключение"
                     : ""
                 color: retryable && retryArea.containsMouse ? spectrum.root.accentPrimary : spectrum.root.textDim
-                font.pixelSize: 9
+                font.pixelSize: 13
 
                 MouseArea {
                     id: retryArea
@@ -1673,22 +1672,16 @@ PanelWindow {
                 Text {
                     text: "Профиль"
                     color: eqPage.root.textDim
-                    font.pixelSize: 12
+                    font.pixelSize: 13
                 }
 
                 Text {
                     Layout.fillWidth: true
                     text: eqPage.root.eqPresetName
                     color: eqPage.root.accentPrimary
-                    font.pixelSize: 12
+                    font.pixelSize: 13
                     font.bold: true
                     elide: Text.ElideRight
-                }
-
-                Text {
-                    text: "±12 дБ"
-                    color: eqPage.root.textDim
-                    font.pixelSize: 10
                 }
             }
 
@@ -1703,25 +1696,6 @@ PanelWindow {
                 Layout.fillWidth: true
                 Layout.leftMargin: 8
                 Layout.rightMargin: 8
-
-                Text {
-                    text: eqPage.root.eqFreqs.length > 0 ? eqPage.root.freqLabel(eqPage.root.eqFreqs[0]) : ""
-                    color: eqPage.root.textDim
-                    font.pixelSize: 10
-                }
-                Item { Layout.fillWidth: true }
-                Text {
-                    text: "Частота, Гц"
-                    color: eqPage.root.textDim
-                    font.pixelSize: 10
-                }
-                Item { Layout.fillWidth: true }
-                Text {
-                    text: eqPage.root.eqFreqs.length > 1
-                        ? eqPage.root.freqLabel(eqPage.root.eqFreqs[eqPage.root.eqFreqs.length - 1]) : ""
-                    color: eqPage.root.textDim
-                    font.pixelSize: 10
-                }
             }
 
             Rectangle {
@@ -1901,7 +1875,10 @@ PanelWindow {
 
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: 20
+            anchors.topMargin: 25
+            anchors.bottomMargin: 20
+            anchors.rightMargin: 20
+            anchors.leftMargin: 20
             spacing: 12
             visible: root.player !== null
 
@@ -1932,7 +1909,7 @@ PanelWindow {
                     ColumnLayout {
                         id: infoColumn
                         Layout.fillWidth: true
-                        Layout.alignment: Qt.AlignVCenter
+                        Layout.alignment: Qt.AlignTop
                         spacing: 4
 
                         onYChanged: if (root.sourceMenuOpen) root.updateSourceMenuAnchor()
@@ -1942,13 +1919,13 @@ PanelWindow {
                         Rectangle {
                             id: sourceHeader
                             Layout.fillWidth: true
-                            implicitHeight: 30
+                            implicitHeight: 34
                             topLeftRadius: 6
                             topRightRadius: 6
                             bottomLeftRadius: root.sourceMenuOpen ? 0 : 6
                             bottomRightRadius: root.sourceMenuOpen ? 0 : 6
                             color: root.bgTrack
-                            border.width: (sourceHeaderArea.containsMouse && !root.sourceMenuOpen) ? 1 : 0
+                            border.width: (sourceHeaderArea.containsMouse && !root.sourceMenuOpen) ? 3 : 0
                             border.color: root.accentPrimary
 
                             RowLayout {
@@ -1999,7 +1976,7 @@ PanelWindow {
                             Layout.topMargin: 4
                             text: root.trackTitle !== "" ? root.trackTitle : "Без названия"
                             color: root.textMain
-                            font.pixelSize: 17
+                            font.pixelSize: 18
                             font.bold: true
                             wrapMode: Text.WordWrap
                             maximumLineCount: 2
@@ -2020,7 +1997,7 @@ PanelWindow {
                             visible: root.trackAlbum !== ""
                             text: root.trackAlbum
                             color: root.textDim
-                            font.pixelSize: 11
+                            font.pixelSize: 13
                             elide: Text.ElideRight
                         }
                     }
@@ -2089,7 +2066,7 @@ PanelWindow {
                         root: root
                         icon: "\u{F049D}"
                         iconSize: 18
-                        size: 36
+                        size: 34
                         available: root.player !== null && root.player.shuffleSupported
                         active: root.player !== null && root.player.shuffle
                         onClicked: root.player.shuffle = !root.player.shuffle
@@ -2099,7 +2076,7 @@ PanelWindow {
                         root: root
                         icon: "\u{F04AE}"
                         iconSize: 20
-                        size: 36
+                        size: 34
                         available: root.player !== null && root.player.canGoPrevious
                         onClicked: root.previous()
                     }
@@ -2118,7 +2095,7 @@ PanelWindow {
                         root: root
                         icon: "\u{F04AD}"
                         iconSize: 20
-                        size: 36
+                        size: 34
                         available: root.player !== null && root.player.canGoNext
                         onClicked: root.next()
                     }
@@ -2127,7 +2104,7 @@ PanelWindow {
                         root: root
                         icon: "\u{F0456}"
                         iconSize: 18
-                        size: 36
+                        size: 34
                         available: root.player !== null && root.player.loopSupported
                         active: root.player !== null && root.player.loopState !== MprisLoopState.None
                         badge: (root.player !== null && root.player.loopState === MprisLoopState.Track) ? "1" : ""
@@ -2317,7 +2294,7 @@ PanelWindow {
             height: root.sourceMenuAnchor.height + sourceDropdown.height
             color: "transparent"
             radius: 6
-            border.width: 1
+            border.width: 3
             border.color: root.accentPrimary
             visible: root.sourceMenuOpen
         }
