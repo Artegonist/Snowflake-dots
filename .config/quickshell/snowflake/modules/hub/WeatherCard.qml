@@ -1069,7 +1069,7 @@ Item {
             Text {
                 text: !root.day ? "" : (isNaN(root.targetTemp) ? root.day.big : Math.round(root.shownTemp) + "°")
                 color: root.textMain
-                font.pixelSize: 34
+                font.pixelSize: 30
                 font.bold: true
             }
 
@@ -1089,7 +1089,7 @@ Item {
                     Layout.alignment: Qt.AlignRight
                     text: root.day ? root.day.sub : ""
                     color: root.textDim
-                    font.pixelSize: 12
+                    font.pixelSize: 13
                 }
             }
         }
@@ -1112,7 +1112,7 @@ Item {
             transform: Translate { x: root.detailsShift * 0.7 }
             text: root.day ? root.day.sun : ""
             color: root.textDim
-            font.pixelSize: 11
+            font.pixelSize: 13
         }
 
         // ------------------------- STATS -------------------------
@@ -1317,7 +1317,7 @@ Item {
                 text: root.city
                 color: root.textMain
                 font.bold: true
-                font.pixelSize: 14
+                font.pixelSize: 30
             }
 
             Item { Layout.fillWidth: true }
