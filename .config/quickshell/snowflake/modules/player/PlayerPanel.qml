@@ -21,7 +21,7 @@ PanelWindow {
     property bool expanded: false
     property bool closing: false
     property bool opening: false
-    property string currentTab: "lyrics" // "lyrics" | "eq"
+    property string currentTab: "lyrics" 
     property int savedWorkspaceId: -1
     property real panelLeft: 120
 
@@ -1238,7 +1238,7 @@ PanelWindow {
         signal clicked()
 
         Layout.fillWidth: true
-        height: 30
+        height: 34
         radius: 6
         color: tab.selected ? tab.root.accentPrimary
              : tabArea.containsMouse ? tab.root.accentSecondary
@@ -1251,7 +1251,7 @@ PanelWindow {
         Text {
             anchors.centerIn: parent
             text: tab.label
-            font.pixelSize: 12
+            font.pixelSize: 13
             font.bold: tab.selected
             color: tab.selected ? tab.root.bgPanel : tab.root.textDim
         }
@@ -1726,8 +1726,8 @@ PanelWindow {
 
             Rectangle {
                 Layout.fillWidth: true
-                implicitHeight: 32
-                radius: 8
+                implicitHeight: 34
+                radius: 6
                 color: openEqArea.pressed ? eqPage.root.accentPrimary
                     : openEqArea.containsMouse ? eqPage.root.bgTrack : Qt.darker(eqPage.root.bgTrack, 1.08)
                 border.width: 1
@@ -1740,7 +1740,7 @@ PanelWindow {
                 Text {
                     anchors.centerIn: parent
                     text: "Настроить эквалайзер"
-                    font.pixelSize: 12
+                    font.pixelSize: 13
                     color: openEqArea.pressed ? eqPage.root.bgPanel : eqPage.root.textMain
                 }
 
@@ -1784,7 +1784,6 @@ PanelWindow {
 
     // ------------------------- CARD -------------------------
 
-    // Всё содержимое рисуется в эталонном размере и масштабируется целиком
     Item {
         id: scaler
         width: 440
