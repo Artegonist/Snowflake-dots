@@ -1925,7 +1925,7 @@ PanelWindow {
                             bottomLeftRadius: root.sourceMenuOpen ? 0 : 6
                             bottomRightRadius: root.sourceMenuOpen ? 0 : 6
                             color: root.bgTrack
-                            border.width: (sourceHeaderArea.containsMouse && !root.sourceMenuOpen) ? 3 : 0
+                            border.width: (sourceHeaderArea.containsMouse && !root.sourceMenuOpen) ? 2 : 0
                             border.color: root.accentPrimary
 
                             RowLayout {
@@ -2294,7 +2294,7 @@ PanelWindow {
             height: root.sourceMenuAnchor.height + sourceDropdown.height
             color: "transparent"
             radius: 6
-            border.width: 3
+            border.width: 2
             border.color: root.accentPrimary
             visible: root.sourceMenuOpen
         }
