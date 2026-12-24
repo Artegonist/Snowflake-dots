@@ -1112,7 +1112,7 @@ PanelWindow {
                     implicitHeight: connectionColumn.implicitHeight + 20
                     radius: 6
                     color: "transparent"
-                    border.width: 3
+                    border.width: 2
                     border.color: root.accentPrimary
                     property real changeOpacity: 1
                     property real changeScale: 1
