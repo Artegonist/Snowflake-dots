@@ -21,18 +21,18 @@ Singleton {
     readonly property real topReserve: 40
 
     readonly property var panelList: [
-        { id: "hub",       title: "Хаб" },
-        { id: "audio",     title: "Звук" },
-        { id: "player",    title: "Плеер" },
-        { id: "wifi",      title: "Вай-Фай" },
-        { id: "bluetooth", title: "Блютуз" },
-        { id: "battery",   title: "Батарея" },
-        { id: "sysinfo",   title: "Система" },
-        { id: "clipboard", title: "Буфер обмена" },
-        { id: "pet",       title: "Питомец" },
-        { id: "macro",     title: "Макросы" },
-        { id: "power",     title: "Меню питания" },
-        { id: "osd",       title: "ОСД" }
+        { id: "hub",       title: I18n.tr("Хаб") },
+        { id: "audio",     title: I18n.tr("Звук") },
+        { id: "player",    title: I18n.tr("Плеер") },
+        { id: "wifi",      title: I18n.tr("Вай-Фай") },
+        { id: "bluetooth", title: I18n.tr("Блютуз") },
+        { id: "battery",   title: I18n.tr("Батарея") },
+        { id: "sysinfo",   title: I18n.tr("Система") },
+        { id: "clipboard", title: I18n.tr("Буфер обмена") },
+        { id: "pet",       title: I18n.tr("Питомец") },
+        { id: "macro",     title: I18n.tr("Макросы") },
+        { id: "power",     title: I18n.tr("Меню питания") },
+        { id: "osd",       title: I18n.tr("ОСД") }
     ]
 
     // ------------------------- STATE -------------------------
