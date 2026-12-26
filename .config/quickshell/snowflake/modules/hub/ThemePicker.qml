@@ -1,11 +1,12 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell.Io
+import "../../services"
 
 Dropdown {
     id: root
 
-    label: "Тема"
+    label: I18n.tr("Тема")
     popupHeight: Math.min(list.contentHeight, 280)
 
     // ------------------------- STATE -------------------------
@@ -23,9 +24,9 @@ Dropdown {
         return {
             name: "@wallpaper",
             dynamic: true,
-            label: root.wallTheme && root.wallTheme.busy ? "Из обоев · сканирую…"
-                 : root.wallTheme && root.wallTheme.failed ? "Из обоев · ошибка (см. ⚙)"
-                 : "Из обоев",
+            label: root.wallTheme && root.wallTheme.busy ? I18n.tr("Из обоев · сканирую…")
+                 : root.wallTheme && root.wallTheme.failed ? I18n.tr("Из обоев · ошибка (см. ⚙)")
+                 : I18n.tr("Из обоев"),
             colors: has ? [c.accent_primary, c.accent_secondary, c.workspace_active] : ["#777777", "#999999", "#bbbbbb"]
         }
     }
@@ -160,7 +161,7 @@ Dropdown {
         Text {
             Layout.fillWidth: true
             text: root.current ? root.current.label
-                : (root.themes.length === 0 ? "Темы не найдены" : "Выбрать тему")
+                : (root.themes.length === 0 ? I18n.tr("Темы не найдены") : I18n.tr("Выбрать тему"))
             color: root.hub.textMain
             font.pixelSize: 14
             font.bold: true
