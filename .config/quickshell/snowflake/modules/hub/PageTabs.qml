@@ -13,7 +13,7 @@ Rectangle {
 
     implicitWidth: tabs.tabWidth * tabs.pages.length + 8
     implicitHeight: 38
-    radius: height / 2
+    radius: 6
     color: tabs.hub.bgTrack
 
     function step(delta) {
@@ -28,7 +28,7 @@ Rectangle {
         y: 4
         width: tabs.tabWidth
         height: tabs.height - 8
-        radius: height / 2
+        radius: 6
         color: tabs.hub.accentPrimary
         x: 4 + tabs.currentIndex * tabs.tabWidth
 
@@ -54,8 +54,8 @@ Rectangle {
 
                 Rectangle {
                     anchors.fill: parent
-                    radius: height / 2
-                    color: (!tab.current && tabArea.containsMouse) ? Qt.rgba(1, 1, 1, 0.08) : "transparent"
+                    radius: 6
+                    color: (!tab.current && tabArea.containsMouse) ? tabs.hub.accentSecondary : "transparent"
 
                     Behavior on color { ColorAnimation { duration: 150 } }
                 }
@@ -63,7 +63,7 @@ Rectangle {
                 Text {
                     anchors.centerIn: parent
                     text: tab.modelData.title
-                    font.pixelSize: 14
+                    font.pixelSize: 13
                     font.bold: tab.current
                     color: tab.current ? tabs.hub.bgPanel : tabs.hub.textMain
 
