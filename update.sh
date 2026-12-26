@@ -18,6 +18,7 @@ Usage: ${0##*/} [options]
   --reset        reinstall configs: everything back to the Snowflake defaults (with a backup)
   --check        only show which new commits are on GitHub, change nothing
   --dry-run      show what update would do with your files, change nothing
+  --from-source  compile changed components here instead of downloading them (always on Arch and Void)
   --no-build     update configs only, do not rebuild Quickshell / Waybar / tools
   --yes          do not ask before --reset
   --full-log     show the full build output instead of progress lines
@@ -255,6 +256,7 @@ while (( $# )); do
         --check) MODE="check" ;;
         --dry-run) MODE="dry" ;;
         --no-build) NO_BUILD=1 ;;
+        --from-source) FROM_SOURCE=1 ;;
         --yes) UI_YES=1 ;;
         --verbose | --full-log) UI_VERBOSE=1 ;;
         --pulled) PULLED=1 ;;
@@ -285,6 +287,7 @@ if (( ! PULLED )); then
     args=(--pulled)
     if [[ "$MODE" == reset ]]; then args+=(--reset); fi
     if (( NO_BUILD )); then args+=(--no-build); fi
+    if (( FROM_SOURCE )); then args+=(--from-source); fi
     if (( UI_YES )); then args+=(--yes); fi
     if (( UI_VERBOSE )); then args+=(--verbose); fi
     exec bash "$REPO_DIR/update.sh" "${args[@]}"
@@ -320,16 +323,28 @@ elif (( ${#CHANGED[@]} )); then
 else
     ui_summary_row "Rebuild" "nothing changed"
 fi
+if [[ "$DISTRO" != debian ]]; then ui_summary_row "System" "$DISTRO_LABEL"; fi
 ui_summary_row "Log" "$LOG"
 if [[ "$MODE" == reset ]] && ! ui_confirm; then
     info "Cancelled, nothing was changed."
     exit 0
 fi
+SYSTEM_UPDATE=0
+if [[ "$DISTRO" != debian ]] && (( ! NO_BUILD )); then
+    printf '\n'
+    if ask "  Update the whole system first (recommended on $DISTRO_LABEL)?"; then SYSTEM_UPDATE=1; fi
+fi
+
 printf '\n'
 ui_sudo_keepalive
 
+if (( SYSTEM_UPDATE )); then
+    phase_add shown "$PHASE_SOURCES_LABEL" ensure_deb_src
+fi
 phase_add quiet "System packages" install_packages
-if (( ! NO_BUILD )); then
+if (( ! NO_BUILD && ! FROM_SOURCE && ${#CHANGED[@]} )); then
+    phase_add quiet "Quickshell, Waybar and tools" p_prebuilt_tools
+elif (( ! NO_BUILD )); then
     for name in "${CHANGED[@]}"; do
         case "$name" in
             quickshell) phase_add quiet "Quickshell 0.3.0" p_quickshell ;;
@@ -339,6 +354,9 @@ if (( ! NO_BUILD )); then
             matugen)    phase_add quiet "matugen $MATUGEN_VERSION" p_matugen ;;
         esac
     done
+fi
+if [[ "$DISTRO" != debian ]] && (( ! NO_BUILD )); then
+    phase_add quiet "Compiled programs" repair_components
 fi
 if [[ "$MODE" == reset ]]; then
     phase_add shown "Configs, reset to defaults" reset_dots
