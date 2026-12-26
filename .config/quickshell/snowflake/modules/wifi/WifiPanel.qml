@@ -275,7 +275,7 @@ PanelWindow {
         root.errorText = ""
         root.passwordRetry = null
         if (!profile && network && /802\.1X|EAP/i.test(network.security)) {
-            root.errorText = "Для этой сети сначала настройте профиль 802.1X в NetworkManager"
+            root.errorText = I18n.tr("Для этой сети сначала настройте профиль 802.1X в NetworkManager")
             return
         }
         if (needsPassword && !profile) {
@@ -341,13 +341,13 @@ PanelWindow {
 
     function operationError(exitCode, message, fallback) {
         if (exitCode === 127)
-            return "Не удалось запустить nmcli"
+            return I18n.tr("Не удалось запустить nmcli")
         if (exitCode === 8 || /networkmanager is not running/i.test(message))
-            return "NetworkManager не запущен"
+            return I18n.tr("NetworkManager не запущен")
         if (/not authorized|permission|not permitted|insufficient privileges/i.test(message))
-            return "Недостаточно прав для изменения сетевого подключения"
+            return I18n.tr("Недостаточно прав для изменения сетевого подключения")
         if (exitCode === 3 || exitCode === 124)
-            return "Превышено время ожидания операции"
+            return I18n.tr("Превышено время ожидания операции")
         return fallback
     }
 
@@ -366,7 +366,7 @@ PanelWindow {
         const profile = root.attemptProfile
         const askAgain = failed && exitStatus === 0 && root.attemptNeedsPassword
                          && root.wifiEnabled && root.passwordFailure(exitCode, message)
-        root.errorText = failed ? root.operationError(exitCode, message, "Не удалось подключиться к сети") : ""
+        root.errorText = failed ? root.operationError(exitCode, message, I18n.tr("Не удалось подключиться к сети")) : ""
         root.connectingSsid = ""
         root.attemptProfile = null
         root.attemptNeedsPassword = false
@@ -374,7 +374,7 @@ PanelWindow {
         root.stateEpoch++
         root.profilesDirty = true
         if (askAgain && ssid) {
-            root.errorText = "Не удалось подключиться. Проверьте пароль сети"
+            root.errorText = I18n.tr("Не удалось подключиться. Проверьте пароль сети")
             if (root.expanded && !root.closing)
                 root.promptPassword(ssid, profile)
             else
@@ -761,7 +761,7 @@ PanelWindow {
                 root.setNetworks([])
                 root.applyDeviceSnapshot()
             }
-            root.finishAction(exitCode, exitStatus, errors, "Не удалось переключить Wi-Fi")
+            root.finishAction(exitCode, exitStatus, errors, I18n.tr("Не удалось переключить Wi-Fi"))
         }
     }
 
@@ -777,7 +777,7 @@ PanelWindow {
                     root.setNetworks([])
                     root.applyDeviceSnapshot()
                 }
-                root.setStatusError(root.operationError(exitCode, errors, "Не удалось получить состояние Wi-Fi"))
+                root.setStatusError(root.operationError(exitCode, errors, I18n.tr("Не удалось получить состояние Wi-Fi")))
                 return
             }
             root.setStatusError("")
@@ -847,7 +847,7 @@ PanelWindow {
                 root.setNetworks(root.parseNetworks(output))
                 root.applyDeviceSnapshot()
             } else if (manual && !root.busy && !root.passwordPromptVisible) {
-                root.errorText = root.operationError(exitCode, errors, "Не удалось обновить список сетей")
+                root.errorText = root.operationError(exitCode, errors, I18n.tr("Не удалось обновить список сетей"))
             }
         }
     }
@@ -876,7 +876,7 @@ PanelWindow {
     NmcliProcess {
         id: disconnectProc
         onCompleted: function(exitCode, exitStatus) {
-            root.finishAction(exitCode, exitStatus, errors, "Не удалось отключиться от сети")
+            root.finishAction(exitCode, exitStatus, errors, I18n.tr("Не удалось отключиться от сети"))
         }
     }
 
@@ -892,7 +892,7 @@ PanelWindow {
                 root.updateNetworkProfiles()
             }
             targetUuids = []
-            root.finishAction(exitCode, exitStatus, errors, "Не удалось удалить сохранённое подключение")
+            root.finishAction(exitCode, exitStatus, errors, I18n.tr("Не удалось удалить сохранённое подключение"))
         }
     }
 
@@ -1086,7 +1086,7 @@ PanelWindow {
                     }
 
                     Text {
-                        text: root.wifiEnabled ? (root.activeSsid !== "" ? root.activeSsid : "Wi-Fi") : "Wi-Fi выключен"
+                        text: root.wifiEnabled ? (root.activeSsid !== "" ? root.activeSsid : "Wi-Fi") : I18n.tr("Wi-Fi выключен")
                         color: root.textMain
                         font.pixelSize: 18
                         font.bold: true
@@ -1247,7 +1247,7 @@ PanelWindow {
                                 Text {
                                     id: forgetLabel
                                     anchors.centerIn: parent
-                                    text: "Забыть"
+                                    text: I18n.tr("Забыть")
                                     color: root.bgPanel
                                     font.pixelSize: 13
                                 }
@@ -1275,7 +1275,7 @@ PanelWindow {
                                 Text {
                                     id: disconnectLabel
                                     anchors.centerIn: parent
-                                    text: "Отключить"
+                                    text: I18n.tr("Отключить")
                                     color: root.bgPanel
                                     font.pixelSize: 13
                                 }
@@ -1305,7 +1305,7 @@ PanelWindow {
                     visible: root.wifiEnabled
 
                     Text {
-                        text: "Сохранённые "
+                        text: I18n.tr("Сохранённые ")
                         color: root.textDim
                         font.pixelSize: 13
                     }
@@ -1488,7 +1488,7 @@ PanelWindow {
                                     Text {
                                         id: forgetNetworkLabel
                                         anchors.centerIn: parent
-                                        text: "Забыть"
+                                        text: I18n.tr("Забыть")
                                         color: root.bgPanel
                                         font.pixelSize: 13
                                     }
@@ -1571,7 +1571,7 @@ PanelWindow {
                         Layout.fillWidth: true
                         visible: newNetworkModel.count > 0
                         Layout.leftMargin: 10
-                        text: "Новые"
+                        text: I18n.tr("Новые")
                         color: root.textDim
                         font.pixelSize: 13
                         elide: Text.ElideRight
@@ -1586,7 +1586,7 @@ PanelWindow {
                         Layout.fillWidth: true
                         Layout.topMargin: 8
                         visible: root.availableNetworks.length === 0 && !root.scanning
-                        text: "Сети не найдены"
+                        text: I18n.tr("Сети не найдены")
                         color: root.textDim
                         font.pixelSize: 13
                         horizontalAlignment: Text.AlignHCenter
@@ -1845,7 +1845,7 @@ PanelWindow {
 
                             Text {
                                 anchors.centerIn: parent
-                                text: "Отмена"
+                                text: I18n.tr("Отмена")
                                 color: root.bgPanel
                                 font.pixelSize: 13
                             }
@@ -1873,7 +1873,7 @@ PanelWindow {
 
                             Text {
                                 anchors.centerIn: parent
-                                text: "Подключить"
+                                text: I18n.tr("Подключить")
                                 color: root.bgPanel
                                 font.pixelSize: 13
                                 font.bold: true
