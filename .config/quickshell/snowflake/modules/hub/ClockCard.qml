@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import "../../services"
 
 ColumnLayout {
     id: root
@@ -10,10 +11,10 @@ ColumnLayout {
 
     property var now: new Date()
 
-    readonly property var months: ["января", "февраля", "марта", "апреля", "мая", "июня",
-        "июля", "августа", "сентября", "октября", "ноября", "декабря"]
-    readonly property var weekdays: ["воскресенье", "понедельник", "вторник", "среда",
-        "четверг", "пятница", "суббота"]
+    readonly property var months: [I18n.tr("января"), I18n.tr("февраля"), I18n.tr("марта"), I18n.tr("апреля"), I18n.tr("мая"), I18n.tr("июня"),
+        I18n.tr("июля"), I18n.tr("августа"), I18n.tr("сентября"), I18n.tr("октября"), I18n.tr("ноября"), I18n.tr("декабря")]
+    readonly property var weekdays: [I18n.tr("воскресенье"), I18n.tr("понедельник"), I18n.tr("вторник"), I18n.tr("среда"),
+        I18n.tr("четверг"), I18n.tr("пятница"), I18n.tr("суббота")]
 
     readonly property string dateText: {
         const s = root.weekdays[root.now.getDay()] + ", " + root.now.getDate() + " " + root.months[root.now.getMonth()]
