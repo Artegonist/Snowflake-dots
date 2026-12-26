@@ -502,8 +502,8 @@ Scope {
                                 font.pixelSize: 13
                                 color: theme.textMain
                                 text: root.activeControl === "mic"
-                                      ? "Микрофон " + (root.micOn ? "ВКЛ" : "ВЫКЛ")
-                                      : "КАПС " + (root.capsOn ? "ВКЛ" : "ВЫКЛ")
+                                      ? I18n.tr("Микрофон ") + (root.micOn ? I18n.tr("ВКЛ") : I18n.tr("ВЫКЛ"))
+                                      : I18n.tr("КАПС ") + (root.capsOn ? I18n.tr("ВКЛ") : I18n.tr("ВЫКЛ"))
                             }
                         }
 
@@ -521,7 +521,7 @@ Scope {
                                     id: labelText
                                     anchors.left: parent.left
                                     anchors.verticalCenter: parent.verticalCenter
-                                    text: root.activeControl === "vol" ? "Громкость" : "Яркость"
+                                    text: root.activeControl === "vol" ? I18n.tr("Громкость") : I18n.tr("Яркость")
                                     font.pixelSize: 14
                                     color: theme.textMain
                                 }
@@ -530,7 +530,7 @@ Scope {
                                     anchors.right: parent.right
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: root.activeControl === "vol"
-                                          ? (root.volumeMuted ? "ВЫКЛ" : root.volumePct + "%")
+                                          ? (root.volumeMuted ? I18n.tr("ВЫКЛ") : root.volumePct + "%")
                                           : root.brightnessPct + "%"
                                     font.pixelSize: 14
                                     color: theme.textMain
