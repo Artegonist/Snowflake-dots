@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import "../../services"
 
 ColumnLayout {
     id: root
@@ -19,21 +20,21 @@ ColumnLayout {
 
     property int slideDir: 0
 
-    readonly property var monthNames: ["январь", "февраль", "март", "апрель", "май", "июнь",
-        "июль", "август", "сентябрь", "октябрь", "ноябрь", "декабрь"]
-    readonly property var monthNamesGen: ["января", "февраля", "марта", "апреля", "мая", "июня",
-        "июля", "августа", "сентября", "октября", "ноября", "декабря"]
-    readonly property var dowNames: ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]
+    readonly property var monthNames: [I18n.tr("январь"), I18n.tr("февраль"), I18n.tr("март"), I18n.tr("апрель"), I18n.tr("май"), I18n.tr("июнь"),
+        I18n.tr("июль"), I18n.tr("август"), I18n.tr("сентябрь"), I18n.tr("октябрь"), I18n.tr("ноябрь"), I18n.tr("декабрь")]
+    readonly property var monthNamesGen: [I18n.tr("января"), I18n.tr("февраля"), I18n.tr("марта"), I18n.tr("апреля"), I18n.tr("мая"), I18n.tr("июня"),
+        I18n.tr("июля"), I18n.tr("августа"), I18n.tr("сентября"), I18n.tr("октября"), I18n.tr("ноября"), I18n.tr("декабря")]
+    readonly property var dowNames: [I18n.tr("Пн"), I18n.tr("Вт"), I18n.tr("Ср"), I18n.tr("Чт"), I18n.tr("Пт"), I18n.tr("Сб"), I18n.tr("Вс")]
 
     readonly property var holidays: ({
-        "01-01": "Новый год",
-        "01-07": "Рождество",
-        "02-23": "День защитника Отечества",
-        "03-08": "Международный женский день",
-        "05-01": "Праздник Весны и Труда",
-        "05-09": "День Победы",
-        "06-12": "День России",
-        "11-04": "День народного единства"
+        "01-01": I18n.tr("Новый год"),
+        "01-07": I18n.tr("Рождество"),
+        "02-23": I18n.tr("День защитника Отечества"),
+        "03-08": I18n.tr("Международный женский день"),
+        "05-01": I18n.tr("Праздник Весны и Труда"),
+        "05-09": I18n.tr("День Победы"),
+        "06-12": I18n.tr("День России"),
+        "11-04": I18n.tr("День народного единства")
     })
 
     // ------------------------- DATES -------------------------
@@ -141,11 +142,11 @@ ColumnLayout {
 
     readonly property string selectedText: {
         if (root.selectedDay <= 0)
-            return "Выберите день — он подставится в «Мои даты»"
+            return ""
         const y = root.cursorDate.getFullYear()
         const m = root.cursorDate.getMonth()
         const name = root.eventNameForDay(y, m, root.selectedDay, root.customDates)
-        return root.selectedDay + " " + root.monthNamesGen[m] + " · " + (name !== "" ? name : "нет событий")
+        return root.selectedDay + " " + root.monthNamesGen[m] + " · " + (name !== "" ? name : I18n.tr("нет событий"))
     }
 
     readonly property var customDatesSorted: {
@@ -204,20 +205,20 @@ ColumnLayout {
         const recurring = recurringToggle.checked
 
         if (!day || !month) {
-            root.formError = "Укажите день и месяц"
+            root.formError = I18n.tr("Укажите день и месяц")
             return
         }
         if (!recurring && !year) {
-            root.formError = "Укажите год или отметьте «ежегодно»"
+            root.formError = I18n.tr("Укажите год или отметьте «ежегодно»")
             return
         }
         const maxDay = new Date(recurring ? 2024 : year, month, 0).getDate()
         if (day > maxDay) {
-            root.formError = "В " + root.monthNamesGen[month - 1].replace(/я$/, "е").replace(/а$/, "е") + " нет " + day + "-го числа"
+            root.formError = I18n.tr("Нет даты: ") + day + " " + root.monthNamesGen[month - 1]
             return
         }
         if (label.length === 0) {
-            root.formError = "Добавьте название"
+            root.formError = I18n.tr("Добавьте название")
             labelField.input.forceActiveFocus()
             return
         }
@@ -315,7 +316,7 @@ ColumnLayout {
 
                             Layout.preferredWidth: 34
                             Layout.preferredHeight: 30
-                            radius: 8
+                            radius: 6
                             color: cell.modelData.today ? root.hub.accentPrimary
                                  : cell.isSelected ? root.hub.bgTrack
                                  : (cellArea.containsMouse && !cell.modelData.muted) ? root.hub.hoverColor
@@ -427,7 +428,7 @@ ColumnLayout {
                     hub: root.hub
                     outline: true
                     icon: "󰃶"
-                    text: "Сегодня"
+                    text: I18n.tr("Сегодня")
                     fontSize: 12
                     implicitHeight: 28
                     onClicked: root.goToday()
@@ -440,7 +441,7 @@ ColumnLayout {
                     Text {
                         anchors.left: parent.left
                         anchors.top: parent.top
-                        text: "День " + root.todayDate + " из " + root.daysInShownMonth
+                        text: I18n.tr("День ") + root.todayDate + I18n.tr(" из ") + root.daysInShownMonth
                         color: root.hub.textDim
                         font.pixelSize: 12
                     }
@@ -482,7 +483,7 @@ ColumnLayout {
             Separator {}
 
             Text {
-                text: "Праздники и важные даты"
+                text: I18n.tr("Праздники и важные даты")
                 color: root.hub.textDim
                 font.pixelSize: 13
                 font.bold: true
@@ -539,7 +540,7 @@ ColumnLayout {
                 Text {
                     anchors.fill: parent
                     visible: root.monthEvents.length === 0
-                    text: "В этом месяце нет дат"
+                    text: I18n.tr("В этом месяце нет дат")
                     color: root.hub.textDim
                     font.pixelSize: 13
                     wrapMode: Text.WordWrap
@@ -569,7 +570,7 @@ ColumnLayout {
 
             Text {
                 Layout.fillWidth: true
-                text: "Мои даты"
+                text: I18n.tr("Мои даты")
                 color: root.hub.textMain
                 font.pixelSize: 14
                 font.bold: true
@@ -651,7 +652,7 @@ ColumnLayout {
 
                             Text {
                                 visible: dateRow.modelData.year === null || dateRow.modelData.year === undefined
-                                text: "ежегодно"
+                                text: I18n.tr("ежегодно")
                                 color: root.hub.textDim
                                 font.pixelSize: 11
                             }
@@ -673,7 +674,7 @@ ColumnLayout {
                 Text {
                     anchors.centerIn: parent
                     visible: root.customDates.length === 0
-                    text: "Пока нет своих дат"
+                    text: I18n.tr("Пока нет своих дат")
                     color: root.hub.textDim
                     font.pixelSize: 13
                 }
@@ -691,7 +692,7 @@ ColumnLayout {
                     hub: root.hub
                     implicitWidth: 36
                     centered: true
-                    placeholder: "ДД"
+                    placeholder: I18n.tr("ДД")
                     maximumLength: 2
                     validator: IntValidator { bottom: 1; top: 31 }
                     onAccepted: root.submitForm()
@@ -704,7 +705,7 @@ ColumnLayout {
                     hub: root.hub
                     implicitWidth: 36
                     centered: true
-                    placeholder: "ММ"
+                    placeholder: I18n.tr("ММ")
                     maximumLength: 2
                     validator: IntValidator { bottom: 1; top: 12 }
                     onAccepted: root.submitForm()
@@ -718,7 +719,7 @@ ColumnLayout {
                     implicitWidth: 50
                     centered: true
                     visible: !recurringToggle.checked
-                    placeholder: "ГГГГ"
+                    placeholder: I18n.tr("ГГГГ")
                     maximumLength: 4
                     validator: IntValidator { bottom: 1900; top: 2200 }
                     onAccepted: root.submitForm()
@@ -732,12 +733,12 @@ ColumnLayout {
 
                     implicitWidth: toggleRow.implicitWidth + 14
                     implicitHeight: 28
-                    radius: 14
+                    radius: 6
                     color: recurringToggle.checked ? root.hub.accentPrimary
                          : toggleArea.containsMouse ? root.hub.accentSecondary : root.hub.bgInput
                     scale: toggleArea.pressed ? 0.93 : 1.0
 
-                    Behavior on color { ColorAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                    Behavior on color { ColorAnimation { duration: 180; easing.type: Easing.OutCubic } }
                     Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutBack } }
 
                     Row {
@@ -756,7 +757,7 @@ ColumnLayout {
 
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
-                            text: "ежегодно"
+                            text: I18n.tr("ежегодно")
                             color: recurringToggle.checked ? root.hub.bgPanel : root.hub.textMain
                             font.pixelSize: 11
                             font.bold: recurringToggle.checked
@@ -782,7 +783,7 @@ ColumnLayout {
                     id: labelField
                     hub: root.hub
                     Layout.fillWidth: true
-                    placeholder: "Название события"
+                    placeholder: I18n.tr("Название события")
                     onAccepted: root.submitForm()
                 }
 
