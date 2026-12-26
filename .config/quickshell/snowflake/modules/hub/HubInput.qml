@@ -17,7 +17,7 @@ Rectangle {
 
     implicitWidth: 120
     implicitHeight: 32
-    radius: 8
+    radius: 6
     color: field.hub.bgInput
     border.width: 1
     border.color: input.activeFocus ? field.hub.accentPrimary : field.hub.separatorColor
