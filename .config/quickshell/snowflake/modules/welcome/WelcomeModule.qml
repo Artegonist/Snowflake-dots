@@ -7,12 +7,9 @@ import Quickshell.Wayland
 import "../../services"
 import "../hub"
 
-// Полноэкранное приветствие: показывается при первом входе, дальше по
-//   qs -c snowflake ipc call welcome toggle      (Super + F1)
 Scope {
     id: root
 
-    //------------------STATE-----------------------
     property bool shown: false
     property bool windowVisible: false
     property int page: 0
@@ -25,17 +22,15 @@ Scope {
         (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/snowflake"
     readonly property string flagPath: stateDir + "/welcome-done"
 
-    //------------------CONTENT (правь тут)-----------------------
     readonly property var pageTitles: [
         I18n.tr("Добро пожаловать"),
         I18n.tr("Приложения и система"),
         I18n.tr("Окна и рабочие столы"),
         I18n.tr("Панели и хаб"),
-        I18n.tr("Полезное")
+        I18n.tr("Всё готово")
     ]
     readonly property int lastPage: pageTitles.length - 1
 
-    // страница 1: [колонка][секция] -> { title, rows: [{ k: [клавиши], d: описание }] }
     readonly property var appsColumns: [
         [
             { title: I18n.tr("Приложения"), rows: [
@@ -62,7 +57,6 @@ Scope {
         ]
     ]
 
-    // страница 2
     readonly property var windowColumns: [
         [
             { title: I18n.tr("Окна"), rows: [
@@ -94,31 +88,21 @@ Scope {
         ]
     ]
 
-    // страница 3
     readonly property var panelCards: [
         { icon: "\uf017", title: I18n.tr("Хаб"), hint: I18n.tr("клик по часам"), desc: I18n.tr("Темы, обои, календарь, погода, таймер, настройки") },
         { icon: "\uf028", title: I18n.tr("Звук"), hint: I18n.tr("иконка громкости"), desc: I18n.tr("Громкость и устройства, эквалайзер. Колесо мыши — громкость") },
         { icon: "\uf001", title: I18n.tr("Плеер"), hint: I18n.tr("ПКМ по кнопкам плеера"), desc: I18n.tr("Управление музыкой и тексты песен") },
         { icon: "\uf1eb", title: "Wi-Fi", hint: I18n.tr("иконка сети"), desc: I18n.tr("Список сетей и подключение") },
         { icon: "\uf293", title: "Bluetooth", hint: I18n.tr("иконка Bluetooth"), desc: I18n.tr("Устройства и сопряжение") },
-        { icon: "\uf240", title: I18n.tr("Батарея"), hint: I18n.tr("иконка батареи"), desc: I18n.tr("Заряд и состояние батареи") },
+        { icon: "\uf240", title: I18n.tr("Батарея"), hint: I18n.tr("иконка батареи"), desc: I18n.tr("Заряд и режим питания") },
         { icon: "\uf2db", title: I18n.tr("Система"), hint: I18n.tr("CPU / память / температура"), desc: I18n.tr("Подробная информация о системе") },
         { icon: "\uf011", title: I18n.tr("Питание"), hint: I18n.tr("кнопка питания"), desc: I18n.tr("Выключить, перезагрузить, выйти, заблокировать. Держи кнопку 1.5 с") },
         { icon: "\uf0ea", title: I18n.tr("Буфер обмена"), hint: "Super + V", desc: I18n.tr("История копирования, текст и картинки") },
         { icon: "\uf11c", title: I18n.tr("Макросы"), hint: "Super + M", desc: I18n.tr("Быстрые действия для текущего приложения") },
         { icon: "\uf1b0", title: I18n.tr("Питомец"), hint: I18n.tr("значок в верхней панели"), desc: I18n.tr("Живёт на рабочем столе") },
-        { icon: "\uf11c", title: I18n.tr("Раскладки"), hint: I18n.tr("значки в баре"), desc: I18n.tr("Клик по языку — смена раскладки, по режиму окон — тайлинг") }
+        { icon: "\uf2dc", title: I18n.tr("Эффекты"), hint: I18n.tr("настройки в хабе"), desc: I18n.tr("Снег, дождь, листья и сакура со звуком") }
     ]
 
-    // страница 4
-    readonly property var tipRows: [
-        { k: [I18n.tr("Клик по часам")], d: I18n.tr("Хаб: выбери тему и обои, цвета подхватит весь райс") },
-        { k: ["Super", "N"], d: I18n.tr("Следующие обои — тема может подстроиться под них") },
-        { k: ["Super", "Ctrl", "R"], d: I18n.tr("Применить изменения в конфиге Hyprland") },
-        { k: ["Super", "F1"], d: I18n.tr("Показать это приветствие ещё раз") }
-    ]
-
-    //------------------CONTROL-----------------------
     function show() {
         const m = Hyprland.focusedMonitor
         targetScreen = m ? m.name : (Quickshell.screens.length > 0 ? Quickshell.screens[0].name : "")
@@ -139,14 +123,12 @@ Scope {
     function next() { if (page < lastPage) page++; else hide() }
     function prev() { if (page > 0) page-- }
 
-    // окно живёт, пока играет анимация закрытия
     Timer {
         id: hideTimer
         interval: 820
         onTriggered: root.windowVisible = false
     }
 
-    //------------------FIRST RUN-----------------------
     Process {
         id: checkFlag
         command: ["test", "-f", root.flagPath]
@@ -154,7 +136,6 @@ Scope {
         onExited: (code, status) => { if (code !== 0) startDelay.start() }
     }
 
-    // небольшая пауза, чтобы бар и панели успели подняться
     Timer {
         id: startDelay
         interval: 1500
@@ -166,7 +147,6 @@ Scope {
         command: ["sh", "-c", "mkdir -p \"$1\" && touch \"$2\"", "sh", root.stateDir, root.flagPath]
     }
 
-    //------------------IPC-----------------------
     IpcHandler {
         target: "welcome"
 
@@ -175,7 +155,6 @@ Scope {
         function hide(): void { root.hide() }
         function next(): void { root.next() }
         function prev(): void { root.prev() }
-        // сбросить флаг: приветствие снова появится при следующем запуске
         function reset(): void { resetFlag.running = true }
     }
 
@@ -184,10 +163,6 @@ Scope {
         command: ["rm", "-f", root.flagPath]
     }
 
-    //------------------COMPONENTS-----------------------
-
-    // Помощник: плавное появление элемента-цели (прозрачность + сдвиг).
-    // Кладётся ребёнком в нужный элемент (или указывай target).
     component RevealFx: Item {
         id: fx
         property Item target: parent
@@ -253,7 +228,6 @@ Scope {
         }
     }
 
-    // Страница: плавно уезжает/приезжает при листании
     component PageSlot: Item {
         id: slot
         property int idx: 0
@@ -310,7 +284,7 @@ Scope {
         }
 
         Row {
-            Layout.preferredWidth: 330
+            Layout.preferredWidth: 280
             Layout.alignment: Qt.AlignVCenter
             spacing: 6
 
@@ -343,7 +317,7 @@ Scope {
             text: hr.desc
             color: Theme.textMain
             font.pixelSize: 18
-            elide: Text.ElideRight
+            wrapMode: Text.WordWrap
         }
     }
 
@@ -419,38 +393,14 @@ Scope {
 
         implicitWidth: navLabel.implicitWidth + 44
         implicitHeight: 44
-        radius: 8
+        radius: 6
         border.width: 1
         border.color: Theme.accentSecondary
         color: primary
                ? (navMouse.containsMouse ? Theme.accentSecondary : Theme.accentPrimary)
                : (navMouse.containsMouse ? Theme.bgTrack : "transparent")
-        scale: navMouse.pressed ? 0.93 : (navMouse.containsMouse ? 1.06 : 1.0)
 
         Behavior on color { ColorAnimation { duration: 140 } }
-        Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
-
-        // пульсирующее кольцо у главной кнопки
-        Rectangle {
-            id: pulse
-            visible: nb.primary
-            anchors.fill: parent
-            radius: nb.radius
-            color: "transparent"
-            border.width: 2
-            border.color: Theme.accentPrimary
-            z: -1
-
-            SequentialAnimation {
-                running: nb.primary && root.shown
-                loops: Animation.Infinite
-                ParallelAnimation {
-                    NumberAnimation { target: pulse; property: "scale"; from: 1.0; to: 1.35; duration: 1400; easing.type: Easing.OutQuad }
-                    NumberAnimation { target: pulse; property: "opacity"; from: 0.7; to: 0.0; duration: 1400; easing.type: Easing.OutQuad }
-                }
-                PauseAnimation { duration: 500 }
-            }
-        }
 
         Text {
             id: navLabel
@@ -475,31 +425,17 @@ Scope {
         property var info: ({})
         property bool active: false
         property int order: 0
-        readonly property bool hovered: cardMouse.containsMouse
-
         Layout.fillWidth: true
         Layout.fillHeight: true
         Layout.preferredWidth: 1
-        radius: 10
-        color: hovered ? Qt.lighter(Theme.bgTrack, 1.25) : Theme.bgTrack
-        border.width: hovered ? 2 : 0
-        border.color: Theme.accentPrimary
-        scale: hovered ? 1.04 : 1.0
-
-        Behavior on color { ColorAnimation { duration: 160 } }
-        Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
+        radius: 6
+        color: Theme.bgTrack
 
         RevealFx {
             play: pc.active
             delay: 150 + pc.order * 70
             fromX: 0
             fromY: 46
-        }
-
-        MouseArea {
-            id: cardMouse
-            anchors.fill: parent
-            hoverEnabled: true
         }
 
         RowLayout {
@@ -512,13 +448,8 @@ Scope {
                 Layout.alignment: Qt.AlignTop
                 Layout.preferredWidth: 56
                 Layout.preferredHeight: 56
-                radius: 12
+                radius: 6
                 color: Theme.accentPrimary
-                rotation: pc.hovered ? -12 : 0
-                scale: pc.hovered ? 1.12 : 1.0
-
-                Behavior on rotation { NumberAnimation { duration: 320; easing.type: Easing.OutBack; easing.overshoot: 2.5 } }
-                Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
 
                 Text {
                     anchors.centerIn: parent
@@ -560,7 +491,6 @@ Scope {
         }
     }
 
-    //------------------WINDOWS-----------------------
     Variants {
         model: Quickshell.screens
 
@@ -587,18 +517,77 @@ Scope {
                                          ? WlrKeyboardFocus.Exclusive
                                          : WlrKeyboardFocus.None
 
-            // контент рисуется в «дизайн-размере» и подгоняется под экран
             readonly property real designW: 1440
             readonly property real designH: 820
             readonly property real sw: win.width > 0 ? win.width : win.screen.width
             readonly property real sh: win.height > 0 ? win.height : win.screen.height
             readonly property real fit: Math.max(0.4, Math.min(sw / designW, sh / designH))
 
-            // состояние анимации открытия/закрытия
             property real revealW: 0
             property real revealH: 0
             property real contentIn: 0
             property bool contentReady: false
+
+            property real charge: 0
+            property real launch: 0
+            property real phase: 0
+            readonly property bool onLaunchPage: root.page === root.lastPage
+            readonly property real power: Math.max(charge, launch)
+
+            function startCharge() {
+                if (!onLaunchPage || !root.shown || launchAnim.running || launch > 0) return
+                chargeDown.stop()
+                chargeUp.duration = Math.max(1, 2800 * (1 - charge))
+                chargeUp.restart()
+            }
+
+            function stopCharge() {
+                if (launchAnim.running || launch > 0) return
+                chargeUp.stop()
+                chargeDown.restart()
+            }
+
+            function resetLaunch() {
+                chargeUp.stop()
+                chargeDown.stop()
+                launchAnim.stop()
+                charge = 0
+                launch = 0
+            }
+
+            NumberAnimation {
+                id: chargeUp
+                target: win
+                property: "charge"
+                to: 1
+                easing.type: Easing.InQuad
+                onFinished: launchAnim.restart()
+            }
+
+            NumberAnimation {
+                id: chargeDown
+                target: win
+                property: "charge"
+                to: 0
+                duration: 600
+                easing.type: Easing.OutCubic
+            }
+
+            SequentialAnimation {
+                id: launchAnim
+                NumberAnimation { target: win; property: "launch"; to: 1; duration: 1100; easing.type: Easing.InCubic }
+                ScriptAction { script: root.hide() }
+            }
+
+            FrameAnimation {
+                running: win.visible && win.power > 0
+                onTriggered: win.phase += frameTime * (0.15 + win.power * win.power * 2.6)
+            }
+
+            Connections {
+                target: root
+                function onPageChanged() { win.resetLaunch() }
+            }
 
             SequentialAnimation {
                 id: openAnim
@@ -618,11 +607,14 @@ Scope {
             Connections {
                 target: root
                 function onShownChanged() {
-                    if (root.shown) {
+                    if (root.shown && win.isTarget) {
+                        win.resetLaunch()
                         closeAnim.stop()
                         openAnim.restart()
-                        if (win.isTarget) Qt.callLater(() => keyScope.forceActiveFocus())
-                    } else {
+                        Qt.callLater(() => keyScope.forceActiveFocus())
+                    } else if (!root.shown) {
+                        chargeUp.stop()
+                        launchAnim.stop()
                         openAnim.stop()
                         win.contentReady = false
                         closeAnim.restart()
@@ -630,7 +622,6 @@ Scope {
                 }
             }
 
-            // светящаяся линия, из которой «раскрывается» окно
             Rectangle {
                 anchors.centerIn: parent
                 width: parent.width * win.revealW
@@ -641,7 +632,6 @@ Scope {
                 opacity: Math.max(0, 1 - win.revealH * 1.6)
             }
 
-            // сама сцена: растёт от линии до полного экрана
             Rectangle {
                 id: stage
                 anchors.centerIn: parent
@@ -649,71 +639,20 @@ Scope {
                 height: parent.height * win.revealH
                 visible: win.revealH > 0.001
                 clip: true
-                radius: 14 * (1 - win.revealH)
+                radius: 6
                 color: Qt.alpha(Theme.bgPanelBattery, 0.97)
-                border.width: 3
+                border.width: 2
                 border.color: Theme.accentPrimary
 
-                // ----- фон: мягкое свечение -----
-                Rectangle {
-                    id: glowA
-                    width: win.sh * 0.9
-                    height: width
-                    radius: width / 2
-                    color: Theme.accentPrimary
-                    opacity: 0.07
-                    x: stage.width * 0.1
-                    y: stage.height * 0.05
-
-                    SequentialAnimation {
-                        running: root.windowVisible
-                        loops: Animation.Infinite
-                        ParallelAnimation {
-                            NumberAnimation { target: glowA; property: "x"; to: stage.width * 0.55; duration: 9000; easing.type: Easing.InOutSine }
-                            NumberAnimation { target: glowA; property: "y"; to: stage.height * 0.35; duration: 9000; easing.type: Easing.InOutSine }
-                            NumberAnimation { target: glowA; property: "scale"; to: 1.3; duration: 9000; easing.type: Easing.InOutSine }
-                        }
-                        ParallelAnimation {
-                            NumberAnimation { target: glowA; property: "x"; to: stage.width * 0.1; duration: 9000; easing.type: Easing.InOutSine }
-                            NumberAnimation { target: glowA; property: "y"; to: stage.height * 0.05; duration: 9000; easing.type: Easing.InOutSine }
-                            NumberAnimation { target: glowA; property: "scale"; to: 1.0; duration: 9000; easing.type: Easing.InOutSine }
-                        }
-                    }
-                }
-
-                Rectangle {
-                    id: glowB
-                    width: win.sh * 0.7
-                    height: width
-                    radius: width / 2
-                    color: Theme.accentSecondary
-                    opacity: 0.08
-                    x: stage.width * 0.65
-                    y: stage.height * 0.5
-
-                    SequentialAnimation {
-                        running: root.windowVisible
-                        loops: Animation.Infinite
-                        ParallelAnimation {
-                            NumberAnimation { target: glowB; property: "x"; to: stage.width * 0.2; duration: 11000; easing.type: Easing.InOutSine }
-                            NumberAnimation { target: glowB; property: "y"; to: stage.height * 0.1; duration: 11000; easing.type: Easing.InOutSine }
-                        }
-                        ParallelAnimation {
-                            NumberAnimation { target: glowB; property: "x"; to: stage.width * 0.65; duration: 11000; easing.type: Easing.InOutSine }
-                            NumberAnimation { target: glowB; property: "y"; to: stage.height * 0.5; duration: 11000; easing.type: Easing.InOutSine }
-                        }
-                    }
-                }
-
-                // ----- снег -----
                 Item {
                     id: snowLayer
                     anchors.centerIn: parent
                     width: win.sw
                     height: win.sh
+                    opacity: 1 - win.power
 
                     Repeater {
-                        model: 48
+                        model: 36
                         delegate: Rectangle {
                             id: flake
                             required property int index
@@ -730,7 +669,8 @@ Scope {
                             transform: Translate { id: sway; x: 0 }
 
                             SequentialAnimation {
-                                running: root.windowVisible
+                                running: win.visible
+                                onRunningChanged: if (!running) flake.y = -20
                                 PauseAnimation { duration: Math.random() * 9000 }
                                 NumberAnimation {
                                     target: flake
@@ -743,7 +683,7 @@ Scope {
                             }
 
                             SequentialAnimation {
-                                running: root.windowVisible
+                                running: win.visible
                                 loops: Animation.Infinite
                                 NumberAnimation { target: sway; property: "x"; from: -22; to: 22; duration: 2200 + Math.random() * 2000; easing.type: Easing.InOutSine }
                                 NumberAnimation { target: sway; property: "x"; from: 22; to: -22; duration: 2200 + Math.random() * 2000; easing.type: Easing.InOutSine }
@@ -752,7 +692,25 @@ Scope {
                     }
                 }
 
-                // ----- полоса прогресса сверху -----
+                Repeater {
+                    model: 80
+                    delegate: Rectangle {
+                        id: streak
+                        required property int index
+                        readonly property real seed: Math.random()
+                        readonly property real rate: 0.5 + Math.random()
+
+                        visible: win.power > 0.02
+                        x: ((index * 0.618034) % 1) * stage.width
+                        y: ((seed + win.phase * rate) % 1) * (stage.height + height) - height
+                        width: index % 5 === 0 ? 3 : 2
+                        height: 3 + win.power * win.power * 240 * rate
+                        radius: width / 2
+                        color: index % 3 === 0 ? Theme.accentPrimary : Theme.textMain
+                        opacity: win.power * 0.55
+                    }
+                }
+
                 Rectangle {
                     anchors.top: parent.top
                     anchors.left: parent.left
@@ -763,22 +721,6 @@ Scope {
 
                     Behavior on width { NumberAnimation { duration: 520; easing.type: Easing.OutCubic } }
 
-                    // «блик», бегущий по полосе
-                    Rectangle {
-                        id: shimmer
-                        width: 90
-                        height: parent.height
-                        color: "white"
-                        opacity: 0.35
-                        x: -width
-
-                        SequentialAnimation {
-                            running: root.shown
-                            loops: Animation.Infinite
-                            NumberAnimation { target: shimmer; property: "x"; from: -90; to: 1.2 * stage.width; duration: 2600; easing.type: Easing.InOutQuad }
-                            PauseAnimation { duration: 1200 }
-                        }
-                    }
                 }
 
                 FocusScope {
@@ -786,7 +728,20 @@ Scope {
                     anchors.fill: parent
                     focus: true
 
+                    Keys.onReleased: event => {
+                        if (event.isAutoRepeat) return
+                        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+                            win.stopCharge()
+                            event.accepted = true
+                        }
+                    }
+
                     Keys.onPressed: event => {
+                        if (win.onLaunchPage && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space)) {
+                            if (!event.isAutoRepeat) win.startCharge()
+                            event.accepted = true
+                            return
+                        }
                         switch (event.key) {
                         case Qt.Key_Escape:
                             root.hide()
@@ -816,7 +771,6 @@ Scope {
                         event.accepted = true
                     }
 
-                    // ----- контент -----
                     Item {
                         id: content
                         anchors.centerIn: parent
@@ -830,7 +784,6 @@ Scope {
                             anchors.margins: 48
                             spacing: 20
 
-                            // ----- шапка -----
                             RowLayout {
                                 id: headerRow
                                 Layout.fillWidth: true
@@ -882,7 +835,6 @@ Scope {
                                 }
                             }
 
-                            // разделитель, «выезжающий» слева
                             Rectangle {
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 2
@@ -894,12 +846,10 @@ Scope {
                                 }
                             }
 
-                            // ----- страницы -----
                             Item {
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
 
-                                // 0: приветствие
                                 PageSlot {
                                     anchors.fill: parent
                                     idx: 0
@@ -913,7 +863,6 @@ Scope {
 
                                         Item { Layout.fillHeight: true }
 
-                                        // логотип с расходящимися кольцами
                                         Item {
                                             id: logoBox
                                             Layout.alignment: Qt.AlignHCenter
@@ -925,34 +874,6 @@ Scope {
                                                 fromX: 0
                                                 fromY: 60
                                                 duration: 800
-                                            }
-
-                                            Repeater {
-                                                model: 3
-                                                delegate: Rectangle {
-                                                    id: ring
-                                                    required property int index
-                                                    anchors.centerIn: parent
-                                                    width: 150
-                                                    height: 150
-                                                    radius: 75
-                                                    color: "transparent"
-                                                    border.width: 2
-                                                    border.color: Theme.accentPrimary
-                                                    opacity: 0
-
-                                                    SequentialAnimation {
-                                                        running: welcomePage.on
-                                                        PauseAnimation { duration: 600 + ring.index * 1000 }
-                                                        SequentialAnimation {
-                                                            loops: Animation.Infinite
-                                                            ParallelAnimation {
-                                                                NumberAnimation { target: ring; property: "scale"; from: 0.7; to: 2.8; duration: 3000; easing.type: Easing.OutQuad }
-                                                                NumberAnimation { target: ring; property: "opacity"; from: 0.6; to: 0.0; duration: 3000; easing.type: Easing.OutQuad }
-                                                            }
-                                                        }
-                                                    }
-                                                }
                                             }
 
                                             SnowLogo {
@@ -971,17 +892,9 @@ Scope {
                                                     NumberAnimation { from: -9; to: 9; duration: 2200; easing.type: Easing.InOutSine }
                                                     NumberAnimation { from: 9; to: -9; duration: 2200; easing.type: Easing.InOutSine }
                                                 }
-
-                                                SequentialAnimation on scale {
-                                                    running: welcomePage.on
-                                                    loops: Animation.Infinite
-                                                    NumberAnimation { from: 1.0; to: 1.07; duration: 1800; easing.type: Easing.InOutSine }
-                                                    NumberAnimation { from: 1.07; to: 1.0; duration: 1800; easing.type: Easing.InOutSine }
-                                                }
                                             }
                                         }
 
-                                        // заголовок «проявляется» слева направо
                                         Item {
                                             id: wipe
                                             Layout.alignment: Qt.AlignHCenter
@@ -1042,6 +955,52 @@ Scope {
                                         }
 
                                         Row {
+                                            Layout.alignment: Qt.AlignHCenter
+                                            Layout.topMargin: 14
+                                            spacing: 10
+
+                                            RevealFx {
+                                                play: welcomePage.on
+                                                delay: 1100
+                                                fromY: 30
+                                            }
+
+                                            Repeater {
+                                                model: I18n.languages
+                                                delegate: Rectangle {
+                                                    id: chip
+                                                    required property var modelData
+                                                    readonly property bool active: I18n.lang === modelData.id
+
+                                                    width: chipText.implicitWidth + 32
+                                                    height: 36
+                                                    radius: 6
+                                                    color: active ? Theme.accentPrimary
+                                                                  : (chipMouse.containsMouse ? Qt.lighter(Theme.bgTrack, 1.25) : Theme.bgTrack)
+
+                                                    Behavior on color { ColorAnimation { duration: 140 } }
+
+                                                    Text {
+                                                        id: chipText
+                                                        anchors.centerIn: parent
+                                                        text: chip.modelData.name
+                                                        color: chip.active ? Theme.bgPanelBattery : Theme.textMain
+                                                        font.pixelSize: 15
+                                                        font.bold: chip.active
+                                                    }
+
+                                                    MouseArea {
+                                                        id: chipMouse
+                                                        anchors.fill: parent
+                                                        hoverEnabled: true
+                                                        cursorShape: Qt.PointingHandCursor
+                                                        onClicked: I18n.setLang(chip.modelData.id)
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        Row {
                                             id: welcomeHints
                                             Layout.alignment: Qt.AlignHCenter
                                             Layout.topMargin: 14
@@ -1074,7 +1033,6 @@ Scope {
                                     }
                                 }
 
-                                // 1: приложения и система
                                 PageSlot {
                                     anchors.fill: parent
                                     idx: 1
@@ -1087,7 +1045,6 @@ Scope {
                                     }
                                 }
 
-                                // 2: окна и рабочие столы
                                 PageSlot {
                                     anchors.fill: parent
                                     idx: 2
@@ -1100,7 +1057,6 @@ Scope {
                                     }
                                 }
 
-                                // 3: панели и хаб
                                 PageSlot {
                                     anchors.fill: parent
                                     idx: 3
@@ -1125,70 +1081,133 @@ Scope {
                                     }
                                 }
 
-                                // 4: полезное
+
                                 PageSlot {
                                     anchors.fill: parent
                                     idx: 4
                                     current: root.page
 
-                                    ColumnLayout {
-                                        id: tipsPage
+                                    Item {
+                                        id: pad
                                         anchors.fill: parent
-                                        spacing: 24
-                                        readonly property bool on: win.contentReady && root.page === 4
+                                        readonly property real shakeX: Math.sin(win.phase * 41) * win.charge * win.charge * 9
+                                        readonly property real shakeY: Math.cos(win.phase * 53) * win.charge * win.charge * 6
 
-                                        Repeater {
-                                            model: root.tipRows
-                                            delegate: HotkeyRow {
-                                                required property int index
-                                                required property var modelData
-                                                Layout.fillWidth: true
-                                                keys: modelData.k
-                                                desc: modelData.d
-                                                active: tipsPage.on
-                                                order: index * 2
+                                        Item {
+                                            id: ship
+                                            width: 130
+                                            height: 130
+                                            x: (pad.width - width) / 2 + pad.shakeX
+                                            y: 40 + pad.shakeY - win.charge * 26 - win.launch * (win.designH + 200)
+
+                                            Repeater {
+                                                model: 36
+                                                delegate: Rectangle {
+                                                    id: spark
+                                                    required property int index
+                                                    readonly property real seed: Math.random()
+                                                    readonly property real side: Math.random() * 2 - 1
+                                                    readonly property real t: (seed + win.phase * 1.8) % 1
+
+                                                    width: 4 + (1 - t) * 8 * win.power
+                                                    height: width
+                                                    radius: width / 2
+                                                    x: ship.width / 2 - width / 2 + side * (12 + t * 60)
+                                                    y: ship.height - 14 + t * (40 + win.power * 210)
+                                                    color: index % 3 === 0 ? Theme.textMain : Theme.accentPrimary
+                                                    opacity: (1 - t) * Math.min(1, win.power * 1.6)
+                                                }
+                                            }
+
+                                            SnowLogo {
+                                                anchors.fill: parent
+                                                color: Theme.accentPrimary
+                                                rotation: win.phase * 90
                                             }
                                         }
 
-                                        Item { Layout.preferredHeight: 8 }
+                                        Item {
+                                            id: launcher
+                                            width: 260
+                                            height: 260
+                                            x: (pad.width - width) / 2 + pad.shakeX * 0.5
+                                            y: 260 + pad.shakeY * 0.5
+                                            opacity: 1 - win.launch
 
-                                        Text {
-                                            text: I18n.tr("ГДЕ ЛЕЖАТ КОНФИГИ")
-                                            color: Theme.accentPrimary
-                                            font.pixelSize: 15
-                                            font.bold: true
-                                            font.letterSpacing: 1.6
+                                            Repeater {
+                                                model: 3
+                                                delegate: Rectangle {
+                                                    required property int index
+                                                    readonly property real t: (win.phase * 0.9 + index / 3) % 1
 
-                                            RevealFx {
-                                                play: tipsPage.on
-                                                delay: 900
-                                                fromX: -30
-                                                fromY: 0
+                                                    anchors.centerIn: parent
+                                                    width: 190 + t * 260
+                                                    height: width
+                                                    radius: width / 2
+                                                    color: "transparent"
+                                                    border.width: 2
+                                                    border.color: Theme.accentPrimary
+                                                    opacity: (1 - t) * win.charge * 0.7
+                                                }
+                                            }
+
+                                            Repeater {
+                                                model: 60
+                                                delegate: Rectangle {
+                                                    required property int index
+
+                                                    width: 4
+                                                    height: 16
+                                                    radius: 2
+                                                    x: launcher.width / 2 - width / 2 + Math.sin(index * Math.PI / 30) * 118
+                                                    y: launcher.height / 2 - height / 2 - Math.cos(index * Math.PI / 30) * 118
+                                                    rotation: index * 6
+                                                    color: index < win.charge * 60 ? Theme.accentPrimary : Theme.bgTrack
+                                                }
+                                            }
+
+                                            Rectangle {
+                                                anchors.centerIn: parent
+                                                width: 190
+                                                height: 190
+                                                radius: 95
+                                                color: startMouse.containsMouse || win.charge > 0 ? Theme.accentPrimary : Theme.accentSecondary
+                                                scale: 1 - (startMouse.pressed ? 0.05 : 0) + win.charge * 0.1
+
+                                                Behavior on color { ColorAnimation { duration: 160 } }
+
+                                                Text {
+                                                    anchors.centerIn: parent
+                                                    text: I18n.tr("Начать")
+                                                    color: Theme.bgPanelBattery
+                                                    font.pixelSize: 30
+                                                    font.bold: true
+                                                }
+
+                                                MouseArea {
+                                                    id: startMouse
+                                                    anchors.fill: parent
+                                                    hoverEnabled: true
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onPressed: win.startCharge()
+                                                    onReleased: win.stopCharge()
+                                                    onCanceled: win.stopCharge()
+                                                }
                                             }
                                         }
 
                                         Text {
-                                            Layout.fillWidth: true
-                                            text: "~/.config/hypr  ·  ~/.config/quickshell/snowflake  ·  ~/.config/matugen"
+                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            y: 540
+                                            text: I18n.tr("Зажми и держи")
                                             color: Theme.textDim
-                                            font.family: root.monoFont
-                                            font.pixelSize: 17
-                                            wrapMode: Text.WordWrap
-
-                                            RevealFx {
-                                                play: tipsPage.on
-                                                delay: 1000
-                                                fromX: -30
-                                                fromY: 0
-                                            }
+                                            font.pixelSize: 20
+                                            opacity: 1 - win.power
                                         }
-
-                                        Item { Layout.fillHeight: true }
                                     }
                                 }
                             }
 
-                            // ----- низ -----
                             RowLayout {
                                 id: footerRow
                                 Layout.fillWidth: true
@@ -1248,7 +1267,9 @@ Scope {
 
                                 NavButton {
                                     primary: true
-                                    text: root.page < root.lastPage ? I18n.tr("Далее") : I18n.tr("Начать")
+                                    opacity: win.onLaunchPage ? 0 : 1
+                                    enabled: !win.onLaunchPage
+                                    text: I18n.tr("Далее")
                                     onClicked: root.next()
                                 }
                             }
