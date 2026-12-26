@@ -62,8 +62,10 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
 
     color: "transparent"
-    implicitWidth: 300
-    implicitHeight: 300
+    // ------------------------- UI SCALE -------------------------
+    readonly property real uiScale: UiScale.scaleFor("battery", root.screen, 300, 300)
+    implicitWidth: Math.round(300 * root.uiScale)
+    implicitHeight: Math.round(300 * root.uiScale)
 
     // ---------- COLORS ----------
     readonly property color accentPrimary: Theme.accentPrimary
@@ -89,15 +91,15 @@ PanelWindow {
         const h = Math.floor(totalMin / 60)
         const m = totalMin % 60
         if (h > 0)
-            return h + " ч " + m + " мин"
-        return m + " мин"
+            return h + I18n.tr(" ч ") + m + I18n.tr(" мин")
+        return m + I18n.tr(" мин")
     }
 
     readonly property string timeLabel: {
-        if (!ready) return "Нет данных о батарее"
-        if (fullyCharged) return "Батарея заряжена"
-        if (charging) return "До полной зарядки: " + formatTime(battery.timeToFull)
-        return "Осталось: " + formatTime(battery.timeToEmpty)
+        if (!ready) return I18n.tr("Нет данных о батарее")
+        if (fullyCharged) return I18n.tr("Батарея заряжена")
+        if (charging) return I18n.tr("До полной зарядки: ") + formatTime(battery.timeToFull)
+        return I18n.tr("Осталось: ") + formatTime(battery.timeToEmpty)
     }
 
     // ---------- ANIMATED BATTERY FILL ----------
@@ -131,9 +133,9 @@ PanelWindow {
     }
 
     readonly property var profiles: [
-        { label: "Экономия", profile: PowerProfile.PowerSaver },
-        { label: "Баланс", profile: PowerProfile.Balanced },
-        { label: "Мощность", profile: PowerProfile.Performance }
+        { label: I18n.tr("Экономия"), profile: PowerProfile.PowerSaver },
+        { label: I18n.tr("Баланс"), profile: PowerProfile.Balanced },
+        { label: I18n.tr("Мощность"), profile: PowerProfile.Performance }
     ]
 
     HyprlandFocusGrab {
@@ -147,8 +149,17 @@ PanelWindow {
             root.expanded = true
     }
 
+    Item {
+        id: scaler
+        width: 300
+        height: 300
+        scale: root.uiScale
+        transformOrigin: Item.TopLeft
+    }
+
     Rectangle {
         id: card
+        parent: scaler
         anchors.fill: parent
         radius: 8
         color: root.bgPanel
@@ -201,19 +212,31 @@ PanelWindow {
         Keys.onEscapePressed: root.hide()
 
         ColumnLayout {
+            id: col
             anchors.fill: parent
-            anchors.margins: 20
-            spacing: 14
+            anchors.leftMargin: 20
+            anchors.rightMargin: 20
+            anchors.topMargin: 25
+            anchors.bottomMargin: 20
+            spacing: Math.max(0, (col.height
+                                  - titleRow.implicitHeight
+                                  - 8
+                                  - timeText.implicitHeight
+                                  - headerText.implicitHeight
+                                  - 34) / 4)
 
             // --- TITLE ---
             RowLayout {
+                id: titleRow
                 Layout.fillWidth: true
                 spacing: 10
 
                 Text {
                     text: root.charging ? "󱐋" : "󱈏"
-                    font.pixelSize: 20
+                    font.family: "JetBrainsMono Nerd Font"
+                    font.pixelSize: 30
                     color: root.accentPrimary
+                    Layout.alignment: Qt.AlignVCenter
                 }
 
                 Text {
@@ -221,6 +244,7 @@ PanelWindow {
                     color: root.textMain
                     font.pixelSize: 30
                     font.bold: true
+                    Layout.alignment: Qt.AlignVCenter
                 }
 
                 Item { Layout.fillWidth: true }
@@ -229,7 +253,7 @@ PanelWindow {
             // --- INDICATOR ---
             Rectangle {
                 Layout.fillWidth: true
-                height: 8
+                Layout.preferredHeight: 8
                 radius: 4
                 color: root.bgTrack
 
@@ -246,30 +270,35 @@ PanelWindow {
                 }
             }
 
-            // --- TIME FROM BATTERY---
+            // --- TIME FROM BATTERY ---
             Text {
+                id: timeText
                 Layout.fillWidth: true
                 text: root.timeLabel
                 color: root.textDim
                 font.pixelSize: 13
             }
 
-            // --- DEVIDER ---
-            Rectangle {
-                Layout.fillWidth: true
-                height: 1
-                color: root.separatorColor
-            }
-
             // --- HEADER OF MODES BLOCK ---
             Text {
-                text: "Режим питания"
+                id: headerText
+                Layout.fillWidth: true
+                text: I18n.tr("Режим питания")
                 color: root.textDim
-                font.pixelSize: 12
+                font.pixelSize: 13
+
+                
+                Rectangle {
+                    width: parent.width
+                    height: 1
+                    y: -col.spacing / 2 - 0.5
+                    color: root.separatorColor
+                }
             }
 
             // --- MODES SWITCHER ---
             RowLayout {
+                id: modesRow
                 Layout.fillWidth: true
                 spacing: 8
 
@@ -278,8 +307,8 @@ PanelWindow {
 
                     delegate: Rectangle {
                         Layout.fillWidth: true
-                        height: 34
-                        radius: 10
+                        Layout.preferredHeight: 34
+                        radius: 6
 
                         readonly property bool isActive: PowerProfiles.profile === modelData.profile
                         readonly property bool isDisabled: modelData.profile === PowerProfile.Performance
@@ -307,7 +336,7 @@ PanelWindow {
                         Text {
                             anchors.centerIn: parent
                             text: modelData.label
-                            font.pixelSize: 12
+                            font.pixelSize: 13
                             font.bold: parent.isActive
                             color: parent.isActive ? root.bgPanel : root.textMain
 

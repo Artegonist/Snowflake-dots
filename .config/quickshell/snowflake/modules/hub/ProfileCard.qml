@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
+import "../../services"
 
 Rectangle {
     id: root
@@ -37,10 +38,10 @@ Rectangle {
 
     readonly property string greeting: {
         const h = root.hour
-        if (h >= 5 && h < 12) return "Доброе утро"
-        if (h >= 12 && h < 18) return "Добрый день"
-        if (h >= 18 && h < 23) return "Добрый вечер"
-        return "Доброй ночи"
+        if (h >= 5 && h < 12) return I18n.tr("Доброе утро")
+        if (h >= 12 && h < 18) return I18n.tr("Добрый день")
+        if (h >= 18 && h < 23) return I18n.tr("Добрый вечер")
+        return I18n.tr("Доброй ночи")
     }
 
     readonly property string distroGlyph: {
@@ -164,12 +165,12 @@ Rectangle {
         Layout.fillWidth: true
         Layout.preferredWidth: 1
         implicitHeight: 34
-        radius: 8
-        color: chipHover.hovered ? Qt.lighter(chip.hub.bgInput, 1.3) : chip.hub.bgInput
-        scale: chipTap.pressed ? 0.97 : 1.0
+        radius: 6
+        color: chipHover.hovered ? chip.hub.accentSecondary : chip.hub.bgInput
+        scale: chipTap.pressed ? 0.93 : 1.0
 
-        Behavior on color { ColorAnimation { duration: 140; easing.type: Easing.OutCubic } }
-        Behavior on scale { NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
+        Behavior on color { ColorAnimation { duration: 180; easing.type: Easing.OutCubic } }
+        Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutBack } }
 
         HoverHandler {
             id: chipHover
@@ -213,7 +214,7 @@ Rectangle {
 
             Text {
                 text: chip.label
-                color: chip.hub.textDim
+                color: chipHover.hovered ? chip.hub.textMain : chip.hub.textDim
                 font.pixelSize: 11
             }
 
@@ -387,10 +388,10 @@ Rectangle {
             rowSpacing: 6
             columnSpacing: 6
 
-            InfoChip { hub: root.hub; glyph: root.distroGlyph; label: "Система"; value: root.distroName }
-            InfoChip { hub: root.hub; logo: true; label: "Райс"; value: "Snowflake"; url: root.repoUrl }
-            InfoChip { hub: root.hub; glyph: "󰍹"; label: "Композитор"; value: root.compositorText }
-            InfoChip { hub: root.hub; glyph: "󰏖"; label: "Пакеты"; value: root.packages }
+            InfoChip { hub: root.hub; glyph: root.distroGlyph; label: I18n.tr("Система"); value: root.distroName }
+            InfoChip { hub: root.hub; logo: true; label: I18n.tr("Райс"); value: "Snowflake"; url: root.repoUrl }
+            InfoChip { hub: root.hub; glyph: "󰍹"; label: I18n.tr("Композитор"); value: root.compositorText }
+            InfoChip { hub: root.hub; glyph: "󰏖"; label: I18n.tr("Пакеты"); value: root.packages }
         }
     }
 }

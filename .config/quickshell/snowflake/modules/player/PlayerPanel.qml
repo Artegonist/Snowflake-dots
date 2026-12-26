@@ -21,7 +21,7 @@ PanelWindow {
     property bool expanded: false
     property bool closing: false
     property bool opening: false
-    property string currentTab: "lyrics" // "lyrics" | "eq"
+    property string currentTab: "lyrics" 
     property int savedWorkspaceId: -1
     property real panelLeft: 120
 
@@ -137,8 +137,10 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
 
     color: "transparent"
-    implicitWidth: 440
-    implicitHeight: 660
+    // ------------------------- UI SCALE -------------------------
+    readonly property real uiScale: UiScale.scaleFor("player", root.screen, 440, 660)
+    implicitWidth: Math.round(440 * root.uiScale)
+    implicitHeight: Math.round(660 * root.uiScale)
 
     // ------------------------- COLORS -------------------------
 
@@ -222,14 +224,14 @@ PanelWindow {
     }
 
     function playerName(p) {
-        return p ? (p.identity || p.desktopEntry || "Плеер") : ""
+        return p ? (p.identity || p.desktopEntry || I18n.tr("Плеер")) : ""
     }
 
     function playerTrackLine(p) {
         if (!p)
             return ""
         const line = [p.trackArtist || "", p.trackTitle || ""].filter(s => s !== "").join(" — ")
-        return line !== "" ? line : "Ничего не играет"
+        return line !== "" ? line : I18n.tr("Ничего не играет")
     }
 
     function updateSourceMenuAnchor() {
@@ -277,11 +279,11 @@ PanelWindow {
         text: root.isPlaying ? " 󰏤 " : " 󰐊 ",
         "class": !root.player ? "stopped" : root.isPlaying ? "playing"
             : root.player.playbackState === MprisPlaybackState.Paused ? "paused" : "stopped",
-        tooltip: !root.player ? "Нет активных плееров"
-            : root.escapeMarkup([root.trackArtist, root.trackTitle].filter(s => s !== "").join(" — ") || "Без названия")
-                + "\n" + root.escapeMarkup(root.player.identity || "Плеер")
+        tooltip: !root.player ? I18n.tr("Нет активных плееров")
+            : root.escapeMarkup([root.trackArtist, root.trackTitle].filter(s => s !== "").join(" — ") || I18n.tr("Без названия"))
+                + "\n" + root.escapeMarkup(root.player.identity || I18n.tr("Плеер"))
                 + (root.playerList.length > 1 ? " · " + (root.playerIndex + 1) + "/" + root.playerList.length : "")
-                + (root.manualPlayer ? " · выбран вручную" : ""),
+                + (root.manualPlayer ? I18n.tr(" · выбран вручную") : ""),
         player: root.player ? root.player.identity : "",
         selectedIndex: root.playerIndex,
         players: root.playerList.length,
@@ -824,7 +826,7 @@ PanelWindow {
                 plain = body
         }
 
-        root.lyricsSource = src === "lrclib" ? "LRCLIB" : (src === "local" ? "локальный файл" : "")
+        root.lyricsSource = src === "lrclib" ? "LRCLIB" : (src === "local" ? I18n.tr("локальный файл") : "")
 
         if (synced) {
             const parsed = root.parseLrc(synced)
@@ -1170,7 +1172,7 @@ PanelWindow {
         property var root
         property string icon: ""
         property int iconSize: 18
-        property int size: 36
+        property int size: 34
         property bool active: false
         property bool accent: false
         property bool available: true
@@ -1181,7 +1183,7 @@ PanelWindow {
 
         implicitWidth: size
         implicitHeight: size
-        radius: 8
+        radius: 6
         opacity: available ? 1.0 : 0.35
         scale: btnArea.pressed ? 0.93 : 1.0
 
@@ -1236,7 +1238,7 @@ PanelWindow {
         signal clicked()
 
         Layout.fillWidth: true
-        height: 30
+        height: 34
         radius: 6
         color: tab.selected ? tab.root.accentPrimary
              : tabArea.containsMouse ? tab.root.accentSecondary
@@ -1249,7 +1251,7 @@ PanelWindow {
         Text {
             anchors.centerIn: parent
             text: tab.label
-            font.pixelSize: 12
+            font.pixelSize: 13
             font.bold: tab.selected
             color: tab.selected ? tab.root.bgPanel : tab.root.textDim
         }
@@ -1345,11 +1347,10 @@ PanelWindow {
             horizontalAlignment: Text.AlignHCenter
             color: page.root.textDim
             font.pixelSize: 13
-            font.italic: true
-            text: page.root.lyricsState === "loading" ? "Ищу текст…"
-                : page.root.lyricsState === "none" ? "Текст не найден"
-                : page.root.lyricsState === "error" ? "Не удалось загрузить текст · повторить"
-                : "Нет трека"
+            text: page.root.lyricsState === "loading" ? I18n.tr("Ищу текст")
+                : page.root.lyricsState === "none" ? I18n.tr("Текст не найден")
+                : page.root.lyricsState === "error" ? I18n.tr("Не удалось загрузить текст")
+                : I18n.tr("Нет трека")
 
             MouseArea {
                 anchors.fill: parent
@@ -1528,13 +1529,13 @@ PanelWindow {
                 id: spectrumStatus
                 readonly property bool retryable: spectrum.root.cavaWanted
                     && (spectrum.root.cavaState === "missing" || spectrum.root.cavaState === "error")
-                text: !spectrum.root.cavaWanted ? "Пауза"
-                    : spectrum.root.cavaState === "missing" ? "Установите cava · повторить"
-                    : spectrum.root.cavaState === "error" ? "Недоступно · повторить"
-                    : spectrum.root.cavaState === "starting" ? "Подключение…"
+                text: !spectrum.root.cavaWanted ? I18n.tr("Пауза")
+                    : spectrum.root.cavaState === "missing" ? I18n.tr("Установите cava · повторить")
+                    : spectrum.root.cavaState === "error" ? I18n.tr("Недоступно · повторить")
+                    : spectrum.root.cavaState === "starting" ? I18n.tr("Подключение")
                     : ""
                 color: retryable && retryArea.containsMouse ? spectrum.root.accentPrimary : spectrum.root.textDim
-                font.pixelSize: 9
+                font.pixelSize: 13
 
                 MouseArea {
                     id: retryArea
@@ -1669,24 +1670,18 @@ PanelWindow {
                 spacing: 8
 
                 Text {
-                    text: "Профиль"
+                    text: I18n.tr("Профиль")
                     color: eqPage.root.textDim
-                    font.pixelSize: 12
+                    font.pixelSize: 13
                 }
 
                 Text {
                     Layout.fillWidth: true
-                    text: eqPage.root.eqPresetName
+                    text: I18n.presetName(eqPage.root.eqPresetName)
                     color: eqPage.root.accentPrimary
-                    font.pixelSize: 12
+                    font.pixelSize: 13
                     font.bold: true
                     elide: Text.ElideRight
-                }
-
-                Text {
-                    text: "±12 дБ"
-                    color: eqPage.root.textDim
-                    font.pixelSize: 10
                 }
             }
 
@@ -1701,31 +1696,12 @@ PanelWindow {
                 Layout.fillWidth: true
                 Layout.leftMargin: 8
                 Layout.rightMargin: 8
-
-                Text {
-                    text: eqPage.root.eqFreqs.length > 0 ? eqPage.root.freqLabel(eqPage.root.eqFreqs[0]) : ""
-                    color: eqPage.root.textDim
-                    font.pixelSize: 10
-                }
-                Item { Layout.fillWidth: true }
-                Text {
-                    text: "Частота, Гц"
-                    color: eqPage.root.textDim
-                    font.pixelSize: 10
-                }
-                Item { Layout.fillWidth: true }
-                Text {
-                    text: eqPage.root.eqFreqs.length > 1
-                        ? eqPage.root.freqLabel(eqPage.root.eqFreqs[eqPage.root.eqFreqs.length - 1]) : ""
-                    color: eqPage.root.textDim
-                    font.pixelSize: 10
-                }
             }
 
             Rectangle {
                 Layout.fillWidth: true
-                implicitHeight: 32
-                radius: 8
+                implicitHeight: 34
+                radius: 6
                 color: openEqArea.pressed ? eqPage.root.accentPrimary
                     : openEqArea.containsMouse ? eqPage.root.bgTrack : Qt.darker(eqPage.root.bgTrack, 1.08)
                 border.width: 1
@@ -1737,8 +1713,8 @@ PanelWindow {
 
                 Text {
                     anchors.centerIn: parent
-                    text: "Настроить эквалайзер"
-                    font.pixelSize: 12
+                    text: I18n.tr("Настроить эквалайзер")
+                    font.pixelSize: 13
                     color: openEqArea.pressed ? eqPage.root.bgPanel : eqPage.root.textMain
                 }
 
@@ -1761,7 +1737,7 @@ PanelWindow {
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 horizontalAlignment: Text.AlignHCenter
-                text: "Профиль эквалайзера не найден"
+                text: I18n.tr("Профиль эквалайзера не найден")
                 color: eqPage.root.textDim
                 font.pixelSize: 13
                 font.italic: true
@@ -1772,7 +1748,7 @@ PanelWindow {
                 horizontalAlignment: Text.AlignHCenter
                 width: eqPage.width - 40
                 wrapMode: Text.WordWrap
-                text: "Задайте полосы во вкладке «Эквалайзер» аудио-модуля — они появятся здесь"
+                text: I18n.tr("Задайте полосы во вкладке «Эквалайзер» аудио-модуля — они появятся здесь")
                 color: eqPage.root.textDim
                 font.pixelSize: 11
                 opacity: 0.8
@@ -1782,8 +1758,17 @@ PanelWindow {
 
     // ------------------------- CARD -------------------------
 
+    Item {
+        id: scaler
+        width: 440
+        height: 660
+        scale: root.uiScale
+        transformOrigin: Item.TopLeft
+    }
+
     Rectangle {
         id: card
+        parent: scaler
         anchors.fill: parent
         radius: 8
         color: root.bgPanel
@@ -1879,7 +1864,7 @@ PanelWindow {
 
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: "Ничего не запущено"
+                text: I18n.tr("Ничего не запущено")
                 font.pixelSize: 14
                 font.italic: true
                 color: root.textDim
@@ -1890,7 +1875,10 @@ PanelWindow {
 
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: 20
+            anchors.topMargin: 25
+            anchors.bottomMargin: 20
+            anchors.rightMargin: 20
+            anchors.leftMargin: 20
             spacing: 12
             visible: root.player !== null
 
@@ -1921,7 +1909,7 @@ PanelWindow {
                     ColumnLayout {
                         id: infoColumn
                         Layout.fillWidth: true
-                        Layout.alignment: Qt.AlignVCenter
+                        Layout.alignment: Qt.AlignTop
                         spacing: 4
 
                         onYChanged: if (root.sourceMenuOpen) root.updateSourceMenuAnchor()
@@ -1931,13 +1919,13 @@ PanelWindow {
                         Rectangle {
                             id: sourceHeader
                             Layout.fillWidth: true
-                            implicitHeight: 30
+                            implicitHeight: 34
                             topLeftRadius: 6
                             topRightRadius: 6
                             bottomLeftRadius: root.sourceMenuOpen ? 0 : 6
                             bottomRightRadius: root.sourceMenuOpen ? 0 : 6
                             color: root.bgTrack
-                            border.width: (sourceHeaderArea.containsMouse && !root.sourceMenuOpen) ? 1 : 0
+                            border.width: (sourceHeaderArea.containsMouse && !root.sourceMenuOpen) ? 2 : 0
                             border.color: root.accentPrimary
 
                             RowLayout {
@@ -1954,7 +1942,7 @@ PanelWindow {
 
                                 Text {
                                     Layout.fillWidth: true
-                                    text: root.player ? root.playerName(root.player) : "Нет плееров"
+                                    text: root.player ? root.playerName(root.player) : I18n.tr("Нет плееров")
                                     color: root.textMain
                                     font.pixelSize: 12
                                     elide: Text.ElideRight
@@ -1962,7 +1950,7 @@ PanelWindow {
 
                                 Text {
                                     visible: root.manualPlayer === null
-                                    text: "авто"
+                                    text: I18n.tr("авто")
                                     color: root.textDim
                                     font.pixelSize: 10
                                 }
@@ -1986,9 +1974,9 @@ PanelWindow {
                         Text {
                             Layout.fillWidth: true
                             Layout.topMargin: 4
-                            text: root.trackTitle !== "" ? root.trackTitle : "Без названия"
+                            text: root.trackTitle !== "" ? root.trackTitle : I18n.tr("Без названия")
                             color: root.textMain
-                            font.pixelSize: 17
+                            font.pixelSize: 18
                             font.bold: true
                             wrapMode: Text.WordWrap
                             maximumLineCount: 2
@@ -2009,7 +1997,7 @@ PanelWindow {
                             visible: root.trackAlbum !== ""
                             text: root.trackAlbum
                             color: root.textDim
-                            font.pixelSize: 11
+                            font.pixelSize: 13
                             elide: Text.ElideRight
                         }
                     }
@@ -2078,7 +2066,7 @@ PanelWindow {
                         root: root
                         icon: "\u{F049D}"
                         iconSize: 18
-                        size: 36
+                        size: 34
                         available: root.player !== null && root.player.shuffleSupported
                         active: root.player !== null && root.player.shuffle
                         onClicked: root.player.shuffle = !root.player.shuffle
@@ -2088,7 +2076,7 @@ PanelWindow {
                         root: root
                         icon: "\u{F04AE}"
                         iconSize: 20
-                        size: 36
+                        size: 34
                         available: root.player !== null && root.player.canGoPrevious
                         onClicked: root.previous()
                     }
@@ -2107,7 +2095,7 @@ PanelWindow {
                         root: root
                         icon: "\u{F04AD}"
                         iconSize: 20
-                        size: 36
+                        size: 34
                         available: root.player !== null && root.player.canGoNext
                         onClicked: root.next()
                     }
@@ -2116,7 +2104,7 @@ PanelWindow {
                         root: root
                         icon: "\u{F0456}"
                         iconSize: 18
-                        size: 36
+                        size: 34
                         available: root.player !== null && root.player.loopSupported
                         active: root.player !== null && root.player.loopState !== MprisLoopState.None
                         badge: (root.player !== null && root.player.loopState === MprisLoopState.Track) ? "1" : ""
@@ -2144,14 +2132,14 @@ PanelWindow {
 
                     TabButton {
                         root: root
-                        label: "Текст"
+                        label: I18n.tr("Текст")
                         selected: root.currentTab === "lyrics"
                         onClicked: root.currentTab = "lyrics"
                     }
 
                     TabButton {
                         root: root
-                        label: "Эквалайзер"
+                        label: I18n.tr("Эквалайзер")
                         selected: root.currentTab === "eq"
                         onClicked: root.currentTab = "eq"
                     }
@@ -2260,7 +2248,7 @@ PanelWindow {
 
                             Text {
                                 Layout.fillWidth: true
-                                text: sourceItem.isAuto ? "Автоматически" : root.playerName(sourceItem.itemPlayer)
+                                text: sourceItem.isAuto ? I18n.tr("Автоматически") : root.playerName(sourceItem.itemPlayer)
                                 color: sourceItem.isCurrent ? root.accentPrimary : root.textMain
                                 font.pixelSize: 12
                                 font.bold: sourceItem.isCurrent
@@ -2270,7 +2258,7 @@ PanelWindow {
                             Text {
                                 Layout.fillWidth: true
                                 text: sourceItem.isAuto
-                                    ? "Играющий или последний активный"
+                                    ? I18n.tr("Играющий или последний активный")
                                     : root.playerTrackLine(sourceItem.itemPlayer)
                                 color: root.textDim
                                 font.pixelSize: 10
@@ -2306,7 +2294,7 @@ PanelWindow {
             height: root.sourceMenuAnchor.height + sourceDropdown.height
             color: "transparent"
             radius: 6
-            border.width: 1
+            border.width: 2
             border.color: root.accentPrimary
             visible: root.sourceMenuOpen
         }

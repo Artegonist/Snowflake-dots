@@ -100,6 +100,42 @@ Scope {
         root.entries = root.entries.filter(e => e.id !== entry.id)
     }
 
+    function clearHistory() {
+        Quickshell.execDetached(["cliphist", "wipe"])
+        root.decodeQueue = root.decodeQueue.filter(j => j.kind === "pin")
+        root.entries = []
+        root.seen = ({})
+        seenFile.setText("{}")
+    }
+
+    //--------------------- PREVIEW ------------------------
+
+    property string peekId: ""
+    property string peekText: ""
+
+    function peek(id) {
+        root.peekId = id
+        root.peekText = ""
+        root.nextPeek()
+    }
+
+    function nextPeek() {
+        if (peekProc.running || root.peekId === "") return
+        peekProc.id = root.peekId
+        peekProc.command = ["sh", "-c", "cliphist decode \"$1\" | head -c 20000", "sh", peekProc.id]
+        peekProc.running = true
+    }
+
+    function open(entry, isPin) {
+        if (entry.type !== "link" && entry.type !== "file") return
+        if (isPin) {
+            const target = entry.type === "file" ? root.fileUris(entry.text)[0] : entry.text.trim().split(/\s+/)[0]
+            if (target) Quickshell.execDetached(["xdg-open", target])
+        } else {
+            Quickshell.execDetached(["sh", "-c", "u=$(cliphist decode \"$1\" | grep -oE '(https?|file)://[^[:space:]]+' | head -n 1); [ -n \"$u\" ] && xdg-open \"$u\"", "sh", entry.id])
+        }
+    }
+
     //--------------------- CLIPBOARD ------------------------
 
     function copy(entry) {
@@ -358,6 +394,23 @@ Scope {
                 if (root.refreshQueued) {
                     root.refreshQueued = false
                     Qt.callLater(root.refresh)
+                }
+            }
+        }
+    }
+
+    Process {
+        id: peekProc
+
+        property string id: ""
+
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (peekProc.id === root.peekId) {
+                    root.peekText = this.text
+                    root.peekId = ""
+                } else {
+                    Qt.callLater(root.nextPeek)
                 }
             }
         }

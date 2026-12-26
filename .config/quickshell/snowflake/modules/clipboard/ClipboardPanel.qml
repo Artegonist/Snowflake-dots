@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Wayland
+import "../../services"
 
 PanelWindow {
     id: panel
@@ -22,6 +23,8 @@ PanelWindow {
     property bool shown: false
     property bool typing: false
     property bool noteOpen: false
+    property var preview: null
+    property bool clearArmed: false
     property bool draggingOut: false
     property string category: "all"
     property string selectedKey: ""
@@ -29,11 +32,11 @@ PanelWindow {
     readonly property string home: Quickshell.env("HOME")
 
     readonly property var categories: [
-        { key: "all", label: "Все" },
-        { key: "pinned", label: "Закреп" },
-        { key: "text", label: "Текст" },
-        { key: "image", label: "Картинки" },
-        { key: "file", label: "Файлы" }
+        { key: "all", label: I18n.tr("Все") },
+        { key: "pinned", label: I18n.tr("Закреп") },
+        { key: "text", label: I18n.tr("Текст") },
+        { key: "image", label: I18n.tr("Картинки") },
+        { key: "file", label: I18n.tr("Файлы") }
     ]
 
     signal flashed(string key)
@@ -52,12 +55,16 @@ PanelWindow {
         plus: "M12 5 L12 19 M5 12 L19 12",
         x: "M6 6 L18 18 M18 6 L6 18",
         drop: "M12 3 L12 15 M7 10 L12 15 L17 10 M5 20 L19 20",
+        eye: "M2 12 Q7 5 12 5 Q17 5 22 12 Q17 19 12 19 Q7 19 2 12 Z M9 12 A3 3 0 1 0 15 12 A3 3 0 1 0 9 12",
+        trash: "M4 7 L20 7 M9 7 L9 4 L15 4 L15 7 M6 7 L7 20 L17 20 L18 7 M10 11 L10 16 M14 11 L14 16",
         flake: "M12 2 L12 22 M3.34 7 L20.66 17 M3.34 17 L20.66 7 M9 4 L12 7 L15 4 M9 20 L12 17 L15 20 M3.57 10.6 L7.67 9.5 L6.57 5.4 M20.43 13.4 L16.33 14.5 L17.43 18.6 M3.57 13.4 L7.67 14.5 L6.57 18.6 M20.43 10.6 L16.33 9.5 L17.43 5.4"
     })
 
     visible: false
-    implicitWidth: 420
-    implicitHeight: 560
+    // ------------------------- UI SCALE -------------------------
+    readonly property real uiScale: UiScale.scaleFor("clipboard", panel.screen, 420, 560)
+    implicitWidth: Math.round(420 * panel.uiScale)
+    implicitHeight: Math.round(560 * panel.uiScale)
     color: "transparent"
 
     anchors {
@@ -175,23 +182,19 @@ PanelWindow {
 
         property string icon
         property color tint
-        property color hoverTint
+        property color hoverTint: theme.text_main
+        property color hoverFill: theme.chip_active_bg
 
         signal clicked()
 
         width: 26
         height: 26
-        radius: 7
-        color: buttonMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.06) : "transparent"
-        scale: buttonMouse.pressed ? 0.86 : 1
+        radius: 6
+        color: buttonMouse.containsMouse ? button.hoverFill : "transparent"
+        scale: buttonMouse.pressed ? 0.93 : 1.0
 
-        Behavior on color {
-            ColorAnimation { duration: 120 }
-        }
-
-        Behavior on scale {
-            NumberAnimation { duration: 120; easing.type: Easing.OutBack }
-        }
+        Behavior on color { ColorAnimation { duration: 180; easing.type: Easing.OutCubic } }
+        Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutBack } }
 
         Glyph {
             anchors.centerIn: parent
@@ -215,6 +218,8 @@ PanelWindow {
         panel.now = Date.now()
         panel.category = "all"
         panel.selectedKey = ""
+        panel.preview = null
+        panel.clearArmed = false
         panel.closeNote()
         input.text = ""
         panel.orderRank = {}
@@ -232,6 +237,8 @@ PanelWindow {
     function hide() {
         if (!panel.shown) return
         panel.shown = false
+        panel.preview = null
+        panel.clearArmed = false
         panel.stopTyping()
         panel.mask = emptyRegion
         openAnim.stop()
@@ -318,9 +325,9 @@ PanelWindow {
             .sort((a, b) => ranks[a.key] - ranks[b.key])
 
         const both = pinned.length > 0 && recent.length > 0
-        const next = (both ? [{ kind: "header", key: "hp", label: "Pinned" }] : [])
+        const next = (both ? [{ kind: "header", key: "hp", label: I18n.tr("Закреплённые") }] : [])
             .concat(pinned)
-            .concat(both ? [{ kind: "header", key: "hr", label: "Recent" }] : [])
+            .concat(both ? [{ kind: "header", key: "hr", label: I18n.tr("Недавние") }] : [])
             .concat(recent)
 
         const map = {}
@@ -383,11 +390,58 @@ PanelWindow {
 
     //--------------------- ACTIONS ------------------------
 
-    function activate(item) {
+    function showPreview(item) {
         if (!item || item.kind === "header") return
+        panel.selectedKey = item.key
+        panel.preview = item
+        if (item.kind !== "pin" && item.entry.type !== "image") panel.service.peek(item.entry.id)
+        panel.focusPanel()
+    }
+
+    function togglePreview(item) {
+        if (panel.preview) panel.preview = null
+        else panel.showPreview(item)
+    }
+
+    function openItem(item) {
+        if (!item || item.kind === "header") return
+        if (item.entry.type !== "link" && item.entry.type !== "file") return
+        panel.service.open(item.entry, item.kind === "pin")
+        panel.hide()
+    }
+
+    function cycleCategory(step) {
+        const keys = panel.categories.map(c => c.key)
+        panel.preview = null
+        panel.category = keys[(keys.indexOf(panel.category) + step + keys.length) % keys.length]
+    }
+
+    function clearHistory() {
+        if (!panel.clearArmed) {
+            panel.clearArmed = true
+            disarm.restart()
+            return
+        }
+        panel.clearArmed = false
+        panel.preview = null
+        panel.service.clearHistory()
+        panel.focusPanel()
+    }
+
+    function swatch(entry) {
+        if (!entry || (entry.type !== "text")) return ""
+        const m = entry.text.trim().match(/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/)
+        if (!m) return ""
+        return m[1].length === 8 ? "#" + m[1].slice(6) + m[1].slice(0, 6) : "#" + m[1]
+    }
+
+    function activate(item, copyOnly) {
+        if (!item || item.kind === "header") return
+        panel.preview = null
         panel.flashed(item.key)
         if (item.kind === "pin") panel.service.copyPin(item.entry)
         else panel.service.copy(item.entry)
+        if (copyOnly) return
         if (panel.closeOnPaste) panel.hide()
         else panel.stopTyping()
         if (panel.autoPaste) panel.service.paste()
@@ -442,16 +496,16 @@ PanelWindow {
             const paths = panel.filePaths(entry.text)
             if (paths.length === 0) return { title: entry.text, meta: "" }
             return {
-                title: paths.length > 1 ? paths.length + " files" : paths[0].split("/").pop(),
+                title: paths.length > 1 ? I18n.tr("Файлов: ") + paths.length : paths[0].split("/").pop(),
                 meta: panel.shortPath(paths[0].slice(0, paths[0].lastIndexOf("/")))
             }
         }
         if (entry.type === "image") {
             const m = entry.text.match(/binary data (.+?) (\w+) (\d+)x(\d+)/)
-            return { title: "Image", meta: m ? m[2].toUpperCase() + ", " + m[3] + "×" + m[4] + ", " + m[1] : "" }
+            return { title: I18n.tr("Картинка"), meta: m ? m[2].toUpperCase() + ", " + m[3] + "×" + m[4] + ", " + m[1] : "" }
         }
         const title = entry.text.replace(/\s+/g, " ").trim()
-        if (entry.note) return { title: title, meta: "Note" }
+        if (entry.note) return { title: title, meta: I18n.tr("Заметка") }
         if (entry.type === "link") {
             const m = entry.text.match(/^https?:\/\/([^\/\s]+)/)
             return { title: title, meta: m ? m[1] : "" }
@@ -461,22 +515,23 @@ PanelWindow {
 
     function ageText(ms) {
         const m = Math.floor(ms / 60000)
-        if (m < 1) return "now"
-        if (m < 60) return m + "m"
-        if (m < 1440) return Math.floor(m / 60) + "h"
+        if (m < 1) return I18n.tr("сейчас")
+        if (m < 60) return m + " " + I18n.tr("мин")
+        if (m < 1440) return Math.floor(m / 60) + " " + I18n.tr("ч")
         const d = Math.floor(m / 1440)
         const h = Math.floor((m % 1440) / 60)
-        return h > 0 ? d + "d " + h + "h" : d + "d"
+        const days = d + " " + I18n.tr("д")
+        return h > 0 ? days + " " + h + " " + I18n.tr("ч") : days
     }
 
     function emptyText() {
         const q = input.text.trim()
-        if (q.length > 0) return "Nothing matches “" + q + "”."
-        if (panel.category === "pinned") return "Ничего не закреплено"
-        if (panel.category === "image") return "Картинок нету"
-        if (panel.category === "file") return "Файлов нету"
-        if (panel.category === "text") return "Текста нету"
-        return "Пусто"
+        if (q.length > 0) return I18n.tr("Ничего не найдено: ") + q
+        if (panel.category === "pinned") return I18n.tr("Ничего не закреплено")
+        if (panel.category === "image") return I18n.tr("Картинок нету")
+        if (panel.category === "file") return I18n.tr("Файлов нету")
+        if (panel.category === "text") return I18n.tr("Текста нету")
+        return I18n.tr("Пусто")
     }
 
     //--------------------- TIMERS ------------------------
@@ -492,6 +547,12 @@ PanelWindow {
         running: panel.shown
         repeat: true
         onTriggered: panel.now = Date.now()
+    }
+
+    Timer {
+        id: disarm
+        interval: 3000
+        onTriggered: panel.clearArmed = false
     }
 
     //--------------------- ANIMATIONS ------------------------
@@ -522,8 +583,18 @@ PanelWindow {
 
     //--------------------- UI ------------------------
 
+    // Всё содержимое рисуется в эталонном размере и масштабируется целиком
+    Item {
+        id: scaler
+        width: 420
+        height: 560
+        scale: panel.uiScale
+        transformOrigin: Item.TopLeft
+    }
+
     Rectangle {
         id: frame
+        parent: scaler
         anchors.fill: parent
         color: theme.bg_panel
         radius: 8
@@ -554,15 +625,15 @@ PanelWindow {
 
             Item {
                 width: parent.width
-                height: 36
+                height: 34
 
                 Rectangle {
                     id: search
                     anchors.left: parent.left
-                    anchors.right: addButton.left
+                    anchors.right: clearButton.left
                     anchors.rightMargin: 8
                     height: parent.height
-                    radius: 10
+                    radius: 6
                     color: theme.surface
                     border.width: 1
                     border.color: panel.typing && !panel.noteOpen ? theme.accent_primary : "transparent"
@@ -599,16 +670,32 @@ PanelWindow {
 
                         Keys.onUpPressed: panel.moveSelection(-1)
                         Keys.onDownPressed: panel.moveSelection(1)
-                        Keys.onReturnPressed: panel.activate(panel.selectedItem())
-                        Keys.onEnterPressed: panel.activate(panel.selectedItem())
+                        Keys.onReturnPressed: (event) => panel.activate(panel.selectedItem(), event.modifiers & Qt.ShiftModifier)
+                        Keys.onEnterPressed: (event) => panel.activate(panel.selectedItem(), event.modifiers & Qt.ShiftModifier)
+                        Keys.onTabPressed: panel.cycleCategory(1)
+                        Keys.onBacktabPressed: panel.cycleCategory(-1)
 
                         Keys.onEscapePressed: {
-                            if (text.length > 0) text = ""
+                            if (panel.preview) panel.preview = null
+                            else if (text.length > 0) text = ""
                             else panel.hide()
                         }
 
                         Keys.onPressed: (event) => {
-                            if (event.key === Qt.Key_P && (event.modifiers & Qt.ControlModifier)) {
+                            const ctrl = event.modifiers & Qt.ControlModifier
+                            if (ctrl && event.key === Qt.Key_Space) {
+                                panel.togglePreview(panel.selectedItem())
+                                event.accepted = true
+                            } else if (ctrl && event.key === Qt.Key_O) {
+                                panel.openItem(panel.selectedItem())
+                                event.accepted = true
+                            } else if (ctrl && event.key >= Qt.Key_1 && event.key <= Qt.Key_9) {
+                                panel.activate(panel.selectables()[event.key - Qt.Key_1])
+                                event.accepted = true
+                            } else if (event.key === Qt.Key_PageUp || event.key === Qt.Key_PageDown) {
+                                panel.moveSelection(event.key === Qt.Key_PageUp ? -7 : 7)
+                                event.accepted = true
+                            } else if (event.key === Qt.Key_P && (event.modifiers & Qt.ControlModifier)) {
                                 panel.togglePin(panel.selectedItem())
                                 event.accepted = true
                             } else if (event.key === Qt.Key_Delete && input.text.length === 0) {
@@ -620,7 +707,7 @@ PanelWindow {
                         Text {
                             anchors.fill: parent
                             verticalAlignment: Text.AlignVCenter
-                            text: "Поиск"
+                            text: I18n.tr("Поиск")
                             color: theme.text_dim
                             font: input.font
                             visible: input.text.length === 0
@@ -639,24 +726,51 @@ PanelWindow {
                 }
 
                 Rectangle {
+                    id: clearButton
+                    anchors.right: addButton.left
+                    anchors.rightMargin: 8
+                    width: 34
+                    height: 34
+                    radius: 6
+                    color: panel.clearArmed ? theme.danger : clearMouse.containsMouse ? theme.chip_active_bg : theme.item_hover
+                    scale: clearMouse.pressed ? 0.93 : 1.0
+
+                    Behavior on color { ColorAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                    Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutBack } }
+
+                    Glyph {
+                        anchors.centerIn: parent
+                        size: 17
+                        path: panel.icons.trash
+                        tint: panel.clearArmed ? theme.bg_panel : theme.text_main
+                    }
+
+                    MouseArea {
+                        id: clearMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: panel.clearHistory()
+                    }
+                }
+
+                Rectangle {
                     id: addButton
                     anchors.right: parent.right
-                    width: 36
-                    height: 36
-                    radius: 10
-                    color: "transparent"
-                    border.width: 1
-                    border.color: panel.noteOpen || addMouse.containsMouse ? theme.accent_primary : Qt.rgba(1, 1, 1, 0.12)
+                    width: 34
+                    height: 34
+                    radius: 6
+                    color: panel.noteOpen ? theme.accent_primary : addMouse.containsMouse ? theme.chip_active_bg : theme.item_hover
+                    scale: addMouse.pressed ? 0.93 : 1.0
 
-                    Behavior on border.color {
-                        ColorAnimation { duration: 150 }
-                    }
+                    Behavior on color { ColorAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                    Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutBack } }
 
                     Glyph {
                         anchors.centerIn: parent
                         size: 18
                         path: panel.icons.plus
-                        tint: panel.noteOpen || addMouse.containsMouse ? theme.accent_primary : theme.text_main
+                        tint: panel.noteOpen ? theme.bg_panel : theme.text_main
                         rotation: panel.noteOpen ? 45 : 0
 
                         Behavior on rotation {
@@ -701,7 +815,7 @@ PanelWindow {
                         id: noteBox
                         width: parent.width
                         height: 76
-                        radius: 10
+                        radius: 6
                         color: theme.surface
                         border.width: 1
                         border.color: theme.accent_primary
@@ -732,7 +846,7 @@ PanelWindow {
                             Text {
                                 anchors.left: parent.left
                                 anchors.top: parent.top
-                                text: "Запишите чтото чтобы сохранить"
+                                text: I18n.tr("Запишите чтото чтобы сохранить")
                                 color: theme.text_dim
                                 font: noteInput.font
                                 visible: noteInput.text.length === 0
@@ -742,7 +856,7 @@ PanelWindow {
 
                     Item {
                         width: parent.width
-                        height: 28
+                        height: 34
 
                         Row {
                             id: noteButtons
@@ -752,16 +866,18 @@ PanelWindow {
 
                             Rectangle {
                                 width: cancelLabel.implicitWidth + 24
-                                height: 28
-                                radius: 8
-                                color: "transparent"
-                                border.width: 1
-                                border.color: cancelMouse.containsMouse ? theme.text_dim : Qt.rgba(1, 1, 1, 0.12)
+                                height: 34
+                                radius: 6
+                                color: cancelMouse.containsMouse ? theme.chip_active_bg : theme.item_hover
+                                scale: cancelMouse.pressed ? 0.93 : 1.0
+
+                                Behavior on color { ColorAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                                Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutBack } }
 
                                 Text {
                                     id: cancelLabel
                                     anchors.centerIn: parent
-                                    text: "Отменить"
+                                    text: I18n.tr("Отменить")
                                     color: theme.text_main
                                     font.pixelSize: 12
                                 }
@@ -777,16 +893,19 @@ PanelWindow {
 
                             Rectangle {
                                 width: saveLabel.implicitWidth + 24
-                                height: 28
-                                radius: 8
-                                color: theme.accent_primary
-                                opacity: saveMouse.containsMouse ? 0.85 : 1
+                                height: 34
+                                radius: 6
+                                color: saveMouse.containsMouse ? theme.chip_active_bg : theme.accent_primary
+                                scale: saveMouse.pressed ? 0.93 : 1.0
+
+                                Behavior on color { ColorAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                                Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutBack } }
 
                                 Text {
                                     id: saveLabel
                                     anchors.centerIn: parent
-                                    text: "Закрепить"
-                                    color: theme.bg_panel
+                                    text: I18n.tr("Закрепить")
+                                    color: saveMouse.containsMouse ? theme.text_main : theme.bg_panel
                                     font.pixelSize: 12
                                     font.weight: Font.DemiBold
                                 }
@@ -810,22 +929,9 @@ PanelWindow {
                 id: chips
 
                 readonly property real chipWidth: (width - 4 * (panel.categories.length - 1)) / panel.categories.length
-                readonly property int activeIndex: panel.categories.findIndex(c => c.key === panel.category)
 
                 width: parent.width
-                height: 26
-
-                Rectangle {
-                    x: chips.activeIndex * (chips.chipWidth + 4)
-                    width: chips.chipWidth
-                    height: parent.height
-                    radius: height / 2
-                    color: theme.chip_active_bg
-
-                    Behavior on x {
-                        NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
-                    }
-                }
+                height: 34
 
                 Row {
                     anchors.fill: parent
@@ -834,7 +940,7 @@ PanelWindow {
                     Repeater {
                         model: panel.categories
 
-                        delegate: Item {
+                        delegate: Rectangle {
                             id: chip
 
                             required property var modelData
@@ -842,22 +948,19 @@ PanelWindow {
 
                             width: chips.chipWidth
                             height: chips.height
+                            radius: 6
+                            color: chip.active ? theme.accent_primary : chipMouse.containsMouse ? theme.chip_active_bg : theme.item_hover
+                            scale: chipMouse.pressed ? 0.93 : 1.0
+
+                            Behavior on color { ColorAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                            Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutBack } }
 
                             Text {
                                 anchors.centerIn: parent
                                 text: chip.modelData.label
                                 font.pixelSize: 12
                                 font.weight: Font.Medium
-                                color: chip.active ? theme.chip_active_text : (chipMouse.containsMouse ? theme.text_main : theme.text_dim)
-                                scale: chipMouse.pressed ? 0.94 : 1
-
-                                Behavior on color {
-                                    ColorAnimation { duration: 160 }
-                                }
-
-                                Behavior on scale {
-                                    NumberAnimation { duration: 100 }
-                                }
+                                color: chip.active ? theme.bg_panel : theme.text_main
                             }
 
                             MouseArea {
@@ -980,7 +1083,7 @@ PanelWindow {
                     anchors.fill: parent
                     anchors.topMargin: 1
                     anchors.bottomMargin: 1
-                    radius: 8
+                    radius: 6
                     color: cell.selected ? theme.item_hover : "transparent"
                     border.width: row.lifted ? 1 : 0
                     border.color: theme.accent_primary
@@ -1052,6 +1155,11 @@ PanelWindow {
                     TapHandler {
                         id: rowTap
                         onTapped: panel.activate(cell.item)
+                    }
+
+                    TapHandler {
+                        acceptedButtons: Qt.RightButton
+                        onTapped: panel.showPreview(cell.item)
                     }
 
                     Grid {
@@ -1136,7 +1244,7 @@ PanelWindow {
                             height: 30
                             radius: 8
                             color: Qt.rgba(1, 1, 1, 0.045)
-                            visible: thumbImage.status !== Image.Ready
+                            visible: thumbImage.status !== Image.Ready && panel.swatch(cell.entry) === ""
 
                             Glyph {
                                 anchors.centerIn: parent
@@ -1144,6 +1252,17 @@ PanelWindow {
                                 path: panel.icons[cell.entry ? cell.entry.type : "text"] ?? panel.icons.text
                                 tint: theme.text_dim
                             }
+                        }
+
+                        Rectangle {
+                            anchors.centerIn: parent
+                            width: 30
+                            height: 30
+                            radius: 8
+                            visible: panel.swatch(cell.entry) !== ""
+                            color: visible ? panel.swatch(cell.entry) : "transparent"
+                            border.width: 1
+                            border.color: Qt.rgba(1, 1, 1, 0.2)
                         }
 
                         Image {
@@ -1196,7 +1315,7 @@ PanelWindow {
                         anchors.right: parent.right
                         anchors.rightMargin: 6
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 56
+                        width: 84
                         height: 26
 
                         Text {
@@ -1226,16 +1345,22 @@ PanelWindow {
                             }
 
                             IconButton {
+                                icon: panel.icons.eye
+                                tint: theme.text_dim
+                                onClicked: panel.showPreview(cell.item)
+                            }
+
+                            IconButton {
                                 icon: panel.icons.flake
                                 tint: cell.isPin ? theme.accent_primary : theme.text_dim
-                                hoverTint: theme.accent_primary
                                 onClicked: panel.togglePin(cell.item)
                             }
 
                             IconButton {
                                 icon: panel.icons.x
                                 tint: theme.text_dim
-                                hoverTint: theme.danger
+                                hoverTint: theme.bg_panel
+                                hoverFill: theme.danger
                                 onClicked: panel.deleteItem(cell.item)
                             }
                         }
@@ -1259,6 +1384,130 @@ PanelWindow {
 
             Behavior on opacity {
                 NumberAnimation { duration: 200 }
+            }
+        }
+
+        //--------------------- PREVIEW ------------------------
+
+        Rectangle {
+            id: previewCard
+
+            readonly property var entry: panel.preview ? panel.preview.entry : null
+            readonly property bool isPin: panel.preview !== null && panel.preview.kind === "pin"
+            readonly property bool isImage: entry !== null && entry.type === "image"
+            readonly property string body: {
+                if (!entry || isImage) return ""
+                const raw = isPin ? entry.text : panel.service.peekText
+                if (entry.type === "file") return panel.filePaths(raw).map(p => panel.shortPath(p)).join("\n")
+                return raw.slice(0, 20000)
+            }
+
+            anchors.top: divider.bottom
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.margins: 8
+            radius: 8
+            color: theme.surface
+            opacity: panel.preview ? 1 : 0
+            visible: opacity > 0
+
+            Behavior on opacity {
+                NumberAnimation { duration: 140 }
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.AllButtons
+                onClicked: panel.focusPanel()
+                onWheel: (wheel) => wheel.accepted = true
+            }
+
+            Image {
+                anchors.fill: previewScroll
+                visible: previewCard.isImage
+                source: {
+                    if (!previewCard.isImage) return ""
+                    const path = previewCard.isPin ? previewCard.entry.file : panel.service.thumbs[previewCard.entry.text]
+                    return path ? "file://" + path : ""
+                }
+                fillMode: Image.PreserveAspectFit
+                asynchronous: true
+                cache: false
+            }
+
+            Flickable {
+                id: previewScroll
+                anchors.fill: parent
+                anchors.margins: 12
+                anchors.bottomMargin: 56
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                contentWidth: width
+                contentHeight: previewText.implicitHeight
+                visible: !previewCard.isImage
+
+                Text {
+                    id: previewText
+                    width: previewScroll.width
+                    text: previewCard.body
+                    textFormat: Text.PlainText
+                    wrapMode: Text.Wrap
+                    color: theme.text_main
+                    font.pixelSize: 13
+                }
+
+                onContentHeightChanged: contentY = 0
+            }
+
+            Row {
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                anchors.margins: 10
+                spacing: 6
+
+                Repeater {
+                    model: [
+                        { id: "open", label: I18n.tr("Открыть") },
+                        { id: "copy", label: I18n.tr("Копировать") },
+                        { id: "close", label: I18n.tr("Закрыть") }
+                    ]
+
+                    delegate: Rectangle {
+                        id: action
+                        required property var modelData
+
+                        visible: action.modelData.id !== "open" || (previewCard.entry !== null && (previewCard.entry.type === "link" || previewCard.entry.type === "file"))
+                        width: actionLabel.implicitWidth + 24
+                        height: 34
+                        radius: 6
+                        color: actionMouse.containsMouse ? theme.chip_active_bg : theme.item_hover
+                        scale: actionMouse.pressed ? 0.93 : 1.0
+
+                        Behavior on color { ColorAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                        Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutBack } }
+
+                        Text {
+                            id: actionLabel
+                            anchors.centerIn: parent
+                            text: action.modelData.label
+                            color: theme.text_main
+                            font.pixelSize: 12
+                        }
+
+                        MouseArea {
+                            id: actionMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                if (action.modelData.id === "open") panel.openItem(panel.preview)
+                                else if (action.modelData.id === "copy") panel.activate(panel.preview, true)
+                                else panel.preview = null
+                            }
+                        }
+                    }
+                }
             }
         }
 
@@ -1297,7 +1546,7 @@ PanelWindow {
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "Drop into any app"
+                    text: I18n.tr("Перетащите в любое приложение")
                     color: theme.bg_panel
                     font.pixelSize: 13
                     font.weight: Font.DemiBold
@@ -1380,7 +1629,7 @@ PanelWindow {
 
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    text: "Перетащите чтобы скопировать"
+                    text: I18n.tr("Перетащите чтобы скопировать")
                     color: theme.text_main
                     font.pixelSize: 15
                     font.weight: Font.DemiBold
@@ -1388,7 +1637,7 @@ PanelWindow {
 
                 Text {
                     width: parent.width
-                    text: "Файл будет скопирован в буфер обмена и отобразится в истории."
+                    text: I18n.tr("Файл будет скопирован в буфер обмена и отобразится в истории.")
                     color: theme.text_dim
                     font.pixelSize: 12
                     horizontalAlignment: Text.AlignHCenter

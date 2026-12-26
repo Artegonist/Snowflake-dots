@@ -1,11 +1,12 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell.Io
+import "../../services"
 
 Dropdown {
     id: root
 
-    label: "Обои"
+    label: I18n.tr("Обои")
     popupHeight: Math.min(list.contentHeight, 300)
 
     // ------------------------- STATE -------------------------
@@ -101,7 +102,7 @@ Dropdown {
         Text {
             Layout.fillWidth: true
             text: root.currentIndex >= 0 ? root.baseName(root.currentPath)
-                : (root.files.length === 0 ? "Картинок не найдено" : "Выбрать обои")
+                : (root.files.length === 0 ? I18n.tr("Картинок не найдено") : I18n.tr("Выбрать обои"))
             color: root.hub.textMain
             font.pixelSize: 14
             font.bold: true

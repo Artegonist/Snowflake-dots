@@ -65,8 +65,10 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
 
     color: "transparent"
-    implicitWidth: 420
-    implicitHeight: 540
+    // ------------------------- UI SCALE -------------------------
+    readonly property real uiScale: UiScale.scaleFor("sysinfo", root.screen, 420, 540)
+    implicitWidth: Math.round(420 * root.uiScale)
+    implicitHeight: Math.round(540 * root.uiScale)
 
     //----------------COLORS----------------
     readonly property color accentPrimary: Theme.accentPrimary
@@ -90,6 +92,7 @@ PanelWindow {
     property int warnTemp: 85
     property bool showGpu: true
 
+    readonly property int tileSpacing: 8
 
     property real gpuFactor: root.showGpu ? 1 : 0
     Behavior on gpuFactor { NumberAnimation { duration: 380; easing.type: Easing.InOutCubic } }
@@ -209,6 +212,21 @@ PanelWindow {
         "  done",
         "  if [ -z \"$g\" ] && command -v nvidia-smi >/dev/null; then",
         "    g=$(nvidia-smi --query-gpu=utilization.gpu --format=csv,noheader,nounits | head -n1)",
+        "  fi",
+        "  g=${g//[^0-9]/}",
+        "  if [ -z \"$g\" ]; then",
+        "    for d in /sys/class/drm/card[0-9]; do",
+        "      for p in \"$d/gt_act_freq_mhz:$d/gt_RP0_freq_mhz\" \\",
+        "               \"$d/gt/gt0/rps_act_freq_mhz:$d/gt/gt0/rps_RP0_freq_mhz\" \\",
+        "               \"$d/device/tile0/gt0/freq0/act_freq:$d/device/tile0/gt0/freq0/max_freq\"; do",
+        "        a=${p%%:*}; m=${p##*:}",
+        "        if [ -r \"$a\" ] && [ -r \"$m\" ]; then",
+        "          av=$(<\"$a\"); mv=$(<\"$m\")",
+        "          [ \"${mv:-0}\" -gt 0 ] && g=$(( av * 100 / mv ))",
+        "          break 2",
+        "        fi",
+        "      done",
+        "    done",
         "  fi",
         "fi",
         "g=${g//[^0-9]/}",
@@ -443,7 +461,7 @@ PanelWindow {
         onToneChanged: water.requestPaint()
         onToneDimChanged: water.requestPaint()
 
-        radius: 10
+        radius: 6
         color: tile.trackColor
         border.width: 2
         border.color: tile.toneDim
@@ -559,8 +577,17 @@ PanelWindow {
     }
 
     //----------------LAYOUT----------------
+    Item {
+        id: scaler
+        width: 420
+        height: 540
+        scale: root.uiScale
+        transformOrigin: Item.TopLeft
+    }
+
     Rectangle {
         id: card
+        parent: scaler
         anchors.fill: parent
         radius: 8
         color: root.bgPanel
@@ -646,7 +673,10 @@ PanelWindow {
         //----------------CONTENT----------------
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: 20
+            anchors.topMargin: 25
+            anchors.bottomMargin: 20
+            anchors.leftMargin: 20
+            anchors.rightMargin: 20
             spacing: 14
 
             //----------------HEADER----------------
@@ -717,7 +747,7 @@ PanelWindow {
                 id: tilesGrid
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                spacing: 10
+                spacing: root.tileSpacing
                 opacity: 0
 
                 transform: Translate {
@@ -729,7 +759,7 @@ PanelWindow {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     Layout.preferredHeight: 100
-                    spacing: 10
+                    spacing: root.tileSpacing
 
                     MetricTile {
                         Layout.fillWidth: true
@@ -788,8 +818,8 @@ PanelWindow {
                         waveActive: root.expanded
                         fraction: root.cpuTemp > 0 ? root.cpuTemp / 100 : -1
                         critical: root.cpuTemp >= root.warnTemp
-                        valueText: root.cpuTemp > 0 ? root.cpuTemp + "°C" : "н/д"
-                        labelText: "Темп. CPU"
+                        valueText: root.cpuTemp > 0 ? root.cpuTemp + "°C" : I18n.tr("н/д")
+                        labelText: I18n.tr("Темп. CPU")
                         reveal: root.expanded
                         revealDelay: 120
                     }
@@ -800,8 +830,7 @@ PanelWindow {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     Layout.preferredHeight: 100
-
-                    readonly property real gap: 10
+                    readonly property real gap: root.tileSpacing
                     readonly property real tileW: Math.max(0, (width - gap * (1 + root.gpuFactor)) / (2 + root.gpuFactor))
 
                     MetricTile {
@@ -863,7 +892,7 @@ PanelWindow {
                         waveActive: root.expanded && root.gpuFactor > 0
                         fraction: root.gpuUsage
                         critical: root.gpuUsage >= root.warnFraction
-                        valueText: root.gpuUsage >= 0 ? Math.round(root.gpuUsage * 100) + "%" : "н/д"
+                        valueText: root.gpuUsage >= 0 ? Math.round(root.gpuUsage * 100) + "%" : I18n.tr("н/д")
                         labelText: "GPU"
                         reveal: root.expanded
                         revealDelay: 300
@@ -890,9 +919,9 @@ PanelWindow {
                 }
 
                 Text {
-                    text: "Топ программ"
+                    text: I18n.tr("Топ программ")
                     color: root.textDim
-                    font.pixelSize: 12
+                    font.pixelSize: 13
                 }
 
                 ColumnLayout {
@@ -925,7 +954,7 @@ PanelWindow {
 
                     Text {
                         visible: root.topProcesses.length === 0
-                        text: "нет данных"
+                        text: I18n.tr("нет данных")
                         color: root.textDim
                         font.pixelSize: 13
                     }
@@ -936,8 +965,8 @@ PanelWindow {
                 Rectangle {
                     id: btopButton
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 36
-                    radius: 10
+                    Layout.preferredHeight: 34
+                    radius: 6
 
                     color: btopMouse.containsMouse ? root.accentSecondary : root.bgTrack
                     scale: btopMouse.pressed ? 0.96 : 1.0
@@ -965,7 +994,7 @@ PanelWindow {
                         }
 
                         Text {
-                            text: "Открыть btop"
+                            text: I18n.tr("Открыть btop")
                             color: root.textMain
                             font.pixelSize: 13
                             font.bold: true

@@ -305,8 +305,11 @@ Scope {
         id: notchWindow
         screen: root.targetScreen
         anchors { bottom: true }
-        implicitWidth: root.notchWidth + 2 * root.earRadius
-        implicitHeight: root.notchHeight + root.earRadius + root.topInset
+        readonly property int baseWidth: root.notchWidth + 2 * root.earRadius
+        readonly property int baseHeight: root.notchHeight + root.earRadius + root.topInset
+        readonly property real uiScale: UiScale.scaleFor("osd", notchWindow.screen, notchWindow.baseWidth, notchWindow.baseHeight)
+        implicitWidth: Math.round(notchWindow.baseWidth * notchWindow.uiScale)
+        implicitHeight: Math.round(notchWindow.baseHeight * notchWindow.uiScale)
         exclusiveZone: 0
         color: "transparent"
         WlrLayershell.layer: WlrLayer.Overlay
@@ -375,7 +378,10 @@ Scope {
 
         Item {
             id: cardVisual
-            anchors.fill: parent
+            width: notchWindow.baseWidth
+            height: notchWindow.baseHeight
+            scale: notchWindow.uiScale
+            transformOrigin: Item.TopLeft
 
             property real hn: root.showing ? root.notchHeight : 0
             
@@ -496,8 +502,8 @@ Scope {
                                 font.pixelSize: 13
                                 color: theme.textMain
                                 text: root.activeControl === "mic"
-                                      ? "Микрофон " + (root.micOn ? "ВКЛ" : "ВЫКЛ")
-                                      : "КАПС " + (root.capsOn ? "ВКЛ" : "ВЫКЛ")
+                                      ? I18n.tr("Микрофон ") + (root.micOn ? I18n.tr("ВКЛ") : I18n.tr("ВЫКЛ"))
+                                      : I18n.tr("КАПС ") + (root.capsOn ? I18n.tr("ВКЛ") : I18n.tr("ВЫКЛ"))
                             }
                         }
 
@@ -515,7 +521,7 @@ Scope {
                                     id: labelText
                                     anchors.left: parent.left
                                     anchors.verticalCenter: parent.verticalCenter
-                                    text: root.activeControl === "vol" ? "Громкость" : "Яркость"
+                                    text: root.activeControl === "vol" ? I18n.tr("Громкость") : I18n.tr("Яркость")
                                     font.pixelSize: 14
                                     color: theme.textMain
                                 }
@@ -524,7 +530,7 @@ Scope {
                                     anchors.right: parent.right
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: root.activeControl === "vol"
-                                          ? (root.volumeMuted ? "ВЫКЛ" : root.volumePct + "%")
+                                          ? (root.volumeMuted ? I18n.tr("ВЫКЛ") : root.volumePct + "%")
                                           : root.brightnessPct + "%"
                                     font.pixelSize: 14
                                     color: theme.textMain

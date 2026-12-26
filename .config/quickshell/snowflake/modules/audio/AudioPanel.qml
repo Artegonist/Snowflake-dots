@@ -14,14 +14,11 @@ PanelWindow {
     focusable: true
     WlrLayershell.keyboardFocus: root.expanded ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
-    // ------------------------- STATE -------------------------
-
+    // ------------------------- STATE & WINDOW CONTROL -------------------------
     property bool expanded: false
     property bool closing: false
-    property string currentTab: "mixer" // "mixer" | "eq"
+    property string currentTab: "mixer"
     property int savedWorkspaceId: -1
-
-    // ------------------------- OPEN / CLOSE -------------------------
 
     function show() {
         root.closing = false
@@ -63,6 +60,7 @@ PanelWindow {
             root.show()
     }
 
+    // ------------------------- TIMERS & REGIONS -------------------------
     Timer {
         id: returnToWorkspaceTimer
         interval: 30
@@ -80,8 +78,7 @@ PanelWindow {
         height: 0
     }
 
-    // ------------------------- WINDOW GEOMETRY -------------------------
-
+    // ------------------------- LAYOUT & SIZE -------------------------
     anchors {
         top: true
         right: true
@@ -95,11 +92,12 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
 
     color: "transparent"
-    implicitWidth: 420
-    implicitHeight: 560
 
-    // ------------------------- COLORS -------------------------
+    readonly property real uiScale: UiScale.scaleFor("audio", root.screen, 420, 560)
+    implicitWidth: Math.round(420 * root.uiScale)
+    implicitHeight: Math.round(560 * root.uiScale)
 
+    // ------------------------- THEME COLORS -------------------------
     readonly property color accentPrimary: Theme.accentPrimary
     readonly property color accentSecondary: Theme.accentSecondary
     readonly property color bgPanel: Theme.bgPanelBattery
@@ -117,14 +115,12 @@ PanelWindow {
         onCleared: root.closeInternal(false)
     }
 
-
     onVisibleChanged: {
         if (visible && !root.expanded)
             root.expanded = true
     }
 
     // ------------------------- PIPEWIRE -------------------------
-
     PwObjectTracker {
         objects: [Pipewire.defaultAudioSink, Pipewire.defaultAudioSource, ...root.streamNodes, ...root.outputDevices, ...root.inputDevices]
     }
@@ -200,8 +196,7 @@ PanelWindow {
         return list
     }
 
-    // ------------------------- SLIDER 1 -------------------------
-
+    // ------------------------- COMPONENT: VOLUME ROW -------------------------
     component VolumeRow: ColumnLayout {
         id: row
         spacing: 4
@@ -222,12 +217,10 @@ PanelWindow {
 
             Rectangle {
                 id: muteBtn
-                width: 24
-                height: 24
+                width: 34
+                height: 34
                 radius: 6
-                color: row.muted ? row.root.danger
-                     : muteArea.containsMouse ? row.root.accentPrimary
-                     : Qt.rgba(1, 1, 1, 0.06)
+                color: row.muted ? row.root.danger : row.root.accentPrimary
                 scale: muteArea.pressed ? 0.85 : 1.0
 
                 Behavior on color { ColorAnimation { duration: 150; easing.type: Easing.OutCubic } }
@@ -235,9 +228,9 @@ PanelWindow {
 
                 Text {
                     anchors.centerIn: parent
-                    text: row.muted ? "󰝟" : row.icon
-                    font.pixelSize: 13
-                    color: (row.muted || muteArea.containsMouse) ? row.root.bgPanel : row.root.textMain
+                    text: row.muted ? "" : row.icon
+                    font.pixelSize: 22
+                    color: row.root.bgPanel
 
                     Behavior on color { ColorAnimation { duration: 150 } }
                 }
@@ -263,9 +256,9 @@ PanelWindow {
             }
 
             Text {
-                text: row.muted ? "выкл" : Math.round(row.frac * 100) + "%"
+                text: row.muted ? I18n.tr("Выкл") : Math.round(row.frac * 100) + "%"
                 color: row.root.textDim
-                font.pixelSize: 12
+                font.pixelSize: 13
             }
         }
 
@@ -365,8 +358,7 @@ PanelWindow {
         }
     }
 
-    // ------------------------- SLIDER 2 -------------------------
-
+    // ------------------------- COMPONENT: BALANCE SLIDER -------------------------
     component BalanceSlider: RowLayout {
         id: balancer
         spacing: 8
@@ -402,7 +394,7 @@ PanelWindow {
 
         Text {
             text: "L"
-            font.pixelSize: 12
+            font.pixelSize: 13
             font.bold: balancer.balance < -0.05
             color: balancer.balance < -0.05 ? balancer.root.accentPrimary : balancer.root.textDim
         }
@@ -511,14 +503,13 @@ PanelWindow {
 
         Text {
             text: "R"
-            font.pixelSize: 12
+            font.pixelSize: 13
             font.bold: balancer.balance > 0.05
             color: balancer.balance > 0.05 ? balancer.root.accentPrimary : balancer.root.textDim
         }
     }
 
-    // ------------------------- SLIDER 3 -------------------------
-
+    // ------------------------- COMPONENT: EQ BAND SLIDER -------------------------
     component EqBandSlider: ColumnLayout {
         id: bandItem
         spacing: 6
@@ -639,6 +630,7 @@ PanelWindow {
         }
     }
 
+    // ------------------------- COMPONENT: DEVICE SELECTOR -------------------------
     component DeviceSelector: Item {
         id: selector
 
@@ -647,13 +639,15 @@ PanelWindow {
         property string icon: "󰕾"
         property var devices: []
         property var currentNode: null
+        property int fontSize: 14
 
         signal deviceSelected(var node)
 
         property bool open: false
 
         Layout.fillWidth: true
-        implicitHeight: dsLabel.height + 4 + headerBtn.height
+        readonly property real baseHeight: dsLabel.height + 4 + headerBtn.height
+        implicitHeight: selector.baseHeight + dropdown.height
         z: selector.open ? 100 : 1
 
         Connections {
@@ -670,7 +664,7 @@ PanelWindow {
             anchors.left: parent.left
             text: selector.label
             color: selector.root.textDim
-            font.pixelSize: 11
+            font.pixelSize: selector.fontSize - 2
         }
 
         Rectangle {
@@ -679,14 +673,16 @@ PanelWindow {
             anchors.topMargin: 4
             anchors.left: parent.left
             anchors.right: parent.right
-            height: 32
+            height: 34
             topLeftRadius: 6
             topRightRadius: 6
             bottomLeftRadius: selector.open ? 0 : 6
             bottomRightRadius: selector.open ? 0 : 6
             color: selector.root.bgTrack
-            border.width: (headerArea.containsMouse && !selector.open) ? 1 : 0
-            border.color: selector.root.accentPrimary
+
+            HoverHandler {
+                id: headerHover
+            }
 
             RowLayout {
                 anchors.fill: parent
@@ -697,30 +693,29 @@ PanelWindow {
                 Text {
                     text: selector.icon
                     color: selector.root.accentPrimary
-                    font.pixelSize: 13
+                    font.pixelSize: selector.fontSize + 1
                 }
 
                 Text {
                     Layout.fillWidth: true
                     text: selector.currentNode
                         ? (selector.currentNode.nickname || selector.currentNode.description || selector.currentNode.name)
-                        : "Устройство не выбрано"
+                        : I18n.tr("Устройство не выбрано")
                     color: selector.root.textMain
-                    font.pixelSize: 12
+                    font.pixelSize: selector.fontSize
                     elide: Text.ElideRight
                 }
 
                 Text {
                     text: selector.open ? "\u25B4" : "\u25BE"
                     color: selector.root.textDim
-                    font.pixelSize: 10
+                    font.pixelSize: selector.fontSize - 3
                 }
             }
 
             MouseArea {
                 id: headerArea
                 anchors.fill: parent
-                hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: selector.open = !selector.open
             }
@@ -746,18 +741,29 @@ PanelWindow {
                 anchors.fill: parent
                 model: selector.devices
                 clip: true
+                interactive: false
                 boundsBehavior: Flickable.StopAtBounds
 
-                delegate: Rectangle {
+                property int hoverIndex: -1
+
+                delegate: Item {
+                    id: delegateItem
                     width: list.width
-                    height: 30
+                    height: 34
 
                     readonly property bool isCurrent: selector.currentNode && modelData.id === selector.currentNode.id
 
-                    color: itemArea.containsMouse ? selector.root.accentSecondary
-                         : (isCurrent ? Qt.rgba(1, 1, 1, 0.06) : "transparent")
+                    Rectangle {
+                        anchors.fill: parent
+                        anchors.leftMargin: 2
+                        anchors.rightMargin: 2
+                        anchors.bottomMargin: index === list.count - 1 ? 2 : 0
+                        radius: 4
+                        color: list.hoverIndex === index ? selector.root.accentSecondary
+                             : (delegateItem.isCurrent ? Qt.rgba(1, 1, 1, 0.06) : "transparent")
 
-                    Behavior on color { ColorAnimation { duration: 120 } }
+                        Behavior on color { ColorAnimation { duration: 120 } }
+                    }
 
                     Text {
                         anchors.fill: parent
@@ -765,22 +771,39 @@ PanelWindow {
                         anchors.rightMargin: 10
                         verticalAlignment: Text.AlignVCenter
                         text: modelData.nickname || modelData.description || modelData.name
-                        color: parent.isCurrent ? selector.root.accentPrimary : selector.root.textMain
-                        font.pixelSize: 12
-                        font.bold: parent.isCurrent
+                        color: delegateItem.isCurrent ? selector.root.accentPrimary : selector.root.textMain
+                        font.pixelSize: selector.fontSize
+                        font.bold: delegateItem.isCurrent
                         elide: Text.ElideRight
                     }
+                }
+            }
 
-                    MouseArea {
-                        id: itemArea
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            selector.deviceSelected(modelData)
-                            selector.open = false
-                        }
+            MouseArea {
+                anchors.fill: parent
+                enabled: selector.open
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+
+                onPositionChanged: (mouse) => list.hoverIndex = list.indexAt(mouse.x, mouse.y + list.contentY)
+                onExited: list.hoverIndex = -1
+                onClicked: (mouse) => {
+                    const i = list.indexAt(mouse.x, mouse.y + list.contentY)
+                    if (i >= 0) {
+                        selector.deviceSelected(selector.devices[i])
+                        selector.open = false
                     }
+                }
+                onWheel: (wheel) => {
+                    const maxY = Math.max(0, list.contentHeight - list.height)
+                    list.contentY = Math.max(0, Math.min(maxY, list.contentY - wheel.angleDelta.y / 2))
+                }
+            }
+
+            Connections {
+                target: selector
+                function onOpenChanged() {
+                    if (!selector.open) list.hoverIndex = -1
                 }
             }
         }
@@ -790,16 +813,19 @@ PanelWindow {
             anchors.left: headerBtn.left
             anchors.right: headerBtn.right
             anchors.bottom: dropdown.bottom
+            z: 10
             color: "transparent"
             radius: 6
-            border.width: selector.open ? 1 : 0
+            antialiasing: true
+            border.width: 2
             border.color: selector.root.accentPrimary
-            visible: selector.open
+            opacity: (selector.open || headerHover.hovered) ? 1 : 0
+
+            Behavior on opacity { NumberAnimation { duration: 100 } }
         }
     }
 
-    // ------------------------- MIXER -------------------------
-
+    // ------------------------- PAGE: MIXER -------------------------
     component MixerPage: Item {
         id: page
         property var root
@@ -829,8 +855,10 @@ PanelWindow {
             DeviceSelector {
                 id: outputSelector
                 Layout.fillWidth: true
+                Layout.alignment: Qt.AlignTop
                 root: page.root
-                label: "Устройство вывода"
+                label: I18n.tr("Устройство вывода")
+                fontSize: 14
                 icon: "󰕾"
                 devices: page.root.outputDevices
                 currentNode: page.root.sinkNode
@@ -840,8 +868,10 @@ PanelWindow {
             DeviceSelector {
                 id: inputSelector
                 Layout.fillWidth: true
+                Layout.alignment: Qt.AlignTop
                 root: page.root
-                label: "Устройство ввода"
+                label: I18n.tr("Устройство ввода")
+                fontSize: 14
                 icon: "󰍬"
                 devices: page.root.inputDevices
                 currentNode: page.root.sourceNode
@@ -862,8 +892,8 @@ PanelWindow {
         }
 
         ColumnLayout {
-            anchors.top: deviceRow.bottom
-            anchors.topMargin: 14
+            anchors.top: parent.top
+            anchors.topMargin: outputSelector.baseHeight + 14
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.bottom: parent.bottom
@@ -872,7 +902,7 @@ PanelWindow {
             VolumeRow {
                 Layout.fillWidth: true
                 root: page.root
-                label: "Выход: " + (page.root.sinkNode ? page.root.sinkNode.description : "—")
+                label: I18n.tr("Выход: ") + (page.root.sinkNode ? page.root.sinkNode.description : "—")
                 icon: "󰕾"
                 audio: page.root.sinkAudio
             }
@@ -880,7 +910,7 @@ PanelWindow {
             VolumeRow {
                 Layout.fillWidth: true
                 root: page.root
-                label: "Микрофон: " + (page.root.sourceNode ? page.root.sourceNode.description : "—")
+                label: I18n.tr("Микрофон: ") + (page.root.sourceNode ? page.root.sourceNode.description : "—")
                 icon: "󰍬"
                 audio: page.root.sourceAudio
             }
@@ -892,9 +922,9 @@ PanelWindow {
             }
 
             Text {
-                text: "Приложения"
+                text: I18n.tr("Приложения")
                 color: page.root.textDim
-                font.pixelSize: 12
+                font.pixelSize: 13
             }
 
             Flickable {
@@ -916,7 +946,7 @@ PanelWindow {
                         delegate: VolumeRow {
                             Layout.fillWidth: true
                             root: page.root
-                            label: modelData.properties["application.name"] || modelData.description || "Приложение"
+                            label: modelData.properties["application.name"] || modelData.description || I18n.tr("Приложение")
                             icon: "󰎈"
                             audio: modelData.audio
                         }
@@ -924,22 +954,21 @@ PanelWindow {
 
                     Text {
                         visible: page.root.streamNodes.length === 0
-                        text: "Нет активных потоков"
+                        text: I18n.tr("Нет активных потоков")
                         color: page.root.textDim
-                        font.pixelSize: 12
-                        font.italic: true
+                        font.pixelSize: 13
                     }
                 }
             }
         }
     }
 
-    // ------------------------- EQ -------------------------
-
+    // ------------------------- PAGE: EQ -------------------------
     component EqPage: Item {
         id: eqPage
         property var root
 
+        // ------------------------- EQ: STATE & PERSISTENCE -------------------------
         readonly property var bandFreqs: [60, 170, 310, 600, 1000, 3000, 6000, 12000]
         readonly property var bandLabels: ["60", "170", "310", "600", "1k", "3k", "6k", "12k"]
         property var bandGains: [0, 0, 0, 0, 0, 0, 0, 0]
@@ -996,6 +1025,7 @@ PanelWindow {
             }
         }
 
+        // ------------------------- EQ: PRESETS DATA -------------------------
         readonly property var presets: ({
             "Плоский":  [0, 0, 0, 0, 0, 0, 0, 0],
             "Бас+":     [6, 5, 3, 1, 0, 0, 0, 0],
@@ -1007,6 +1037,7 @@ PanelWindow {
             "Классика": [2, 1, 0, 0, 0, 0, 1, 2]
         })
 
+        // ------------------------- EQ: PRESET LOGIC -------------------------
         function applyPreset(name) {
             const values = eqPage.presets[name]
             if (!values) return
@@ -1086,6 +1117,7 @@ PanelWindow {
             onTriggered: eqPage.pushToBackend()
         }
 
+        // ------------------------- EQ: EASYEFFECTS BACKEND -------------------------
         Process {
             id: backendProcess
         }
@@ -1154,14 +1186,16 @@ PanelWindow {
             backendProcess.running = true
         }
 
+        // ------------------------- EQ: UI -------------------------
         ColumnLayout {
             anchors.fill: parent
             spacing: 12
 
+            // ------------------------- PRESETS -------------------------
             Text {
-                text: "Пресеты"
+                text: I18n.tr("Пресеты")
                 color: eqPage.root.textDim
-                font.pixelSize: 12
+                font.pixelSize: 13
             }
 
             GridLayout {
@@ -1179,8 +1213,8 @@ PanelWindow {
                         property string presetName: modelData
                         property bool active: eqPage.activePreset === presetName
                         property bool hovered: false
-                        radius: 8
-                        height: 32
+                        radius: 6
+                        height: 34
                         color: chip.active ? eqPage.root.accentPrimary
                              : chip.hovered ? eqPage.root.bgTrack
                              : Qt.darker(eqPage.root.bgTrack, 1.08)
@@ -1194,8 +1228,8 @@ PanelWindow {
                         Text {
                             id: chipText
                             anchors.centerIn: parent
-                            text: chip.presetName
-                            font.pixelSize: 12
+                            text: I18n.presetName(chip.presetName)
+                            font.pixelSize: 13
                             color: chip.active ? eqPage.root.bgPanel : eqPage.root.textMain
                         }
 
@@ -1212,8 +1246,10 @@ PanelWindow {
                 }
             }
 
+            // ------------------------- CUSTOM PRESETS -------------------------
             RowLayout {
                 Layout.fillWidth: true
+                Layout.topMargin: 6
                 spacing: 8
 
                 Repeater {
@@ -1227,8 +1263,8 @@ PanelWindow {
                         property bool hovered: false
                         property bool editing: false
                         Layout.fillWidth: true
-                        radius: 8
-                        height: 32
+                        radius: 6
+                        height: 34
                         color: customChip.active ? eqPage.root.accentPrimary
                              : customChip.hovered ? eqPage.root.bgTrack
                              : Qt.darker(eqPage.root.bgTrack, 1.08)
@@ -1251,8 +1287,8 @@ PanelWindow {
                         Text {
                             anchors.centerIn: parent
                             visible: !customChip.editing
-                            text: eqPage.customPresetName(customChip.index)
-                            font.pixelSize: 12
+                            text: I18n.presetName(eqPage.customPresetName(customChip.index))
+                            font.pixelSize: 13
                             color: customChip.active ? eqPage.root.bgPanel : eqPage.root.textMain
                         }
 
@@ -1261,7 +1297,7 @@ PanelWindow {
                             anchors.centerIn: parent
                             width: parent.width - 10
                             visible: customChip.editing
-                            font.pixelSize: 12
+                            font.pixelSize: 13
                             color: customChip.active ? eqPage.root.bgPanel : eqPage.root.textMain
                             horizontalAlignment: TextInput.AlignHCenter
                             clip: true
@@ -1307,6 +1343,7 @@ PanelWindow {
                 color: eqPage.root.separatorColor
             }
 
+            // ------------------------- BANDS -------------------------
             RowLayout {
                 Layout.alignment: Qt.AlignHCenter
                 Layout.fillHeight: true
@@ -1325,15 +1362,18 @@ PanelWindow {
                 }
             }
 
+            // ------------------------- CONTROLS -------------------------
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 8
 
+                transform: Translate { y: -20 }
+
                 Rectangle {
                     id: resetToggle
-                    Layout.preferredWidth: 32
-                    Layout.preferredHeight: 32
-                    radius: 8
+                    Layout.preferredWidth: 34
+                    Layout.preferredHeight: 34
+                    radius: 6
                     color: resetArea.pressed ? eqPage.root.accentPrimary
                          : resetArea.containsMouse ? eqPage.root.bgTrack
                          : Qt.darker(eqPage.root.bgTrack, 1.08)
@@ -1364,9 +1404,9 @@ PanelWindow {
 
                 Rectangle {
                     id: saveToggle
-                    Layout.preferredWidth: 32
-                    Layout.preferredHeight: 32
-                    radius: 8
+                    Layout.preferredWidth: 34
+                    Layout.preferredHeight: 34
+                    radius: 6
                     color: eqPage.saveMode ? eqPage.root.accentPrimary
                          : saveArea.containsMouse ? eqPage.root.bgTrack
                          : Qt.darker(eqPage.root.bgTrack, 1.08)
@@ -1379,7 +1419,7 @@ PanelWindow {
 
                     Text {
                         anchors.centerIn: parent
-                        text: "\u{1F4BE}"
+                        text: ""
                         font.pixelSize: 14
                         color: eqPage.saveMode ? eqPage.root.bgPanel : eqPage.root.textMain
                     }
@@ -1397,10 +1437,18 @@ PanelWindow {
         }
     }
 
-    // ------------------------- CARD -------------------------
+    // ------------------------- ROOT UI -------------------------
+    Item {
+        id: scaler
+        width: 420
+        height: 560
+        scale: root.uiScale
+        transformOrigin: Item.TopLeft
+    }
 
     Rectangle {
         id: card
+        parent: scaler
         anchors.fill: parent
         radius: 8
         color: root.bgPanel
@@ -1411,6 +1459,7 @@ PanelWindow {
         opacity: 0
         scale: 0.85
 
+        // ------------------------- CARD & ANIMATIONS -------------------------
         SequentialAnimation {
             id: openAnim
 
@@ -1473,11 +1522,13 @@ PanelWindow {
 
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: 20
+            anchors.topMargin: 25
+            anchors.bottomMargin: 20
+            anchors.leftMargin: 20
+            anchors.rightMargin: 20
             spacing: 14
 
             // ------------------------- HEADER -------------------------
-
             ColumnLayout {
                 id: headerSection
                 Layout.fillWidth: true
@@ -1513,7 +1564,7 @@ PanelWindow {
                     Rectangle {
                         id: mixerTab
                         Layout.fillWidth: true
-                        height: 30
+                        height: 34
                         radius: 6
                         color: root.currentTab === "mixer" ? root.accentPrimary
                              : mixerTabArea.containsMouse ? root.accentSecondary
@@ -1524,8 +1575,8 @@ PanelWindow {
 
                         Text {
                             anchors.centerIn: parent
-                            text: "Микшер"
-                            font.pixelSize: 12
+                            text: I18n.tr("Микшер")
+                            font.pixelSize: 13
                             font.bold: root.currentTab === "mixer"
                             color: root.currentTab === "mixer" ? root.bgPanel : root.textDim
                         }
@@ -1542,7 +1593,7 @@ PanelWindow {
                     Rectangle {
                         id: eqTab
                         Layout.fillWidth: true
-                        height: 30
+                        height: 34
                         radius: 6
                         color: root.currentTab === "eq" ? root.accentPrimary
                              : eqTabArea.containsMouse ? root.accentSecondary
@@ -1553,8 +1604,8 @@ PanelWindow {
 
                         Text {
                             anchors.centerIn: parent
-                            text: "Эквалайзер"
-                            font.pixelSize: 12
+                            text: I18n.tr("Эквалайзер")
+                            font.pixelSize: 13
                             font.bold: root.currentTab === "eq"
                             color: root.currentTab === "eq" ? root.bgPanel : root.textDim
                         }
@@ -1570,8 +1621,7 @@ PanelWindow {
                 }
             }
 
-            // ------------------------- PAGES -------------------------
-
+            // ------------------------- CONTENT -------------------------
             Item {
                 id: contentSection
                 Layout.fillWidth: true
@@ -1587,6 +1637,7 @@ PanelWindow {
                     anchors.fill: parent
                     root: root
                     opacity: root.currentTab === "mixer" ? 1 : 0
+                    visible: opacity > 0
                     enabled: root.currentTab === "mixer"
                     y: root.currentTab === "mixer" ? 0 : -10
 
@@ -1598,6 +1649,7 @@ PanelWindow {
                     anchors.fill: parent
                     root: root
                     opacity: root.currentTab === "eq" ? 1 : 0
+                    visible: opacity > 0
                     enabled: root.currentTab === "eq"
                     y: root.currentTab === "eq" ? 0 : 10
 
@@ -1608,7 +1660,6 @@ PanelWindow {
         }
 
         // ------------------------- FORMAT BADGE -------------------------
-
         Rectangle {
             id: formatBadge
             visible: root.sinkFormatLabel !== ""

@@ -99,15 +99,19 @@ PanelWindow {
     readonly property int pad: 20
     readonly property int gap: 16
     readonly property int pageGap: 48
-    readonly property int colWidth: Math.floor((root.implicitWidth - 2 * root.pad - 4 * root.gap - 2) / 3)
+    // Hub рисуется в эталонном размере baseWidth x baseHeight и масштабируется целиком (см. services/UiScale.qml)
+    readonly property int baseWidth: 1500
+    readonly property int baseHeight: 800
+    readonly property real uiScale: UiScale.scaleFor("hub", root.screen, root.baseWidth, root.baseHeight)
+    readonly property int colWidth: Math.floor((root.baseWidth - 2 * root.pad - 4 * root.gap - 2) / 3)
 
-    implicitWidth: 1500
-    implicitHeight: 800
+    implicitWidth: Math.round(root.baseWidth * root.uiScale)
+    implicitHeight: Math.round(root.baseHeight * root.uiScale)
 
     // ------------------------- PAGES -------------------------
     readonly property var pages: [
-        { title: "Главная" },
-        { title: "Активность" }
+        { title: I18n.tr("Главная") },
+        { title: I18n.tr("Активность") }
     ]
     property int currentPage: 0
 
@@ -167,7 +171,7 @@ PanelWindow {
 
     readonly property color borderColor: accentPrimary
     readonly property color separatorColor: Qt.rgba(1, 1, 1, 0.08)
-    readonly property color hoverColor: Qt.rgba(1, 1, 1, 0.06)
+    readonly property color hoverColor: Qt.rgba(1, 1, 1, 0.08)
     readonly property color danger: "#c96a5a"
 
     readonly property var wallpaperTheme: wallpaperThemeItem
@@ -223,8 +227,17 @@ PanelWindow {
     }
 
     // ------------------------- CARD -------------------------
+    Item {
+        id: scaler
+        width: root.baseWidth
+        height: root.baseHeight
+        scale: root.uiScale
+        transformOrigin: Item.TopLeft
+    }
+
     Rectangle {
         id: card
+        parent: scaler
         anchors.fill: parent
         radius: 8
         color: root.bgPanel
@@ -484,7 +497,7 @@ PanelWindow {
 
                             SectionHeader {
                                 hub: root
-                                title: "Календарь"
+                                title: I18n.tr("Календарь")
                             }
 
                             CalendarCard {
@@ -494,7 +507,7 @@ PanelWindow {
                                 z: calendarCard.popupOpen ? 100 : 1
                             }
 
-                            Separator {}
+                            Separator { id: calendarLine }
 
                             ProfileCard {
                                 hub: root
@@ -515,14 +528,16 @@ PanelWindow {
                             spacing: 14
 
                             ClockCard {
+                                id: clockCard
                                 hub: root
                                 Layout.fillWidth: true
                                 Layout.topMargin: 10
                             }
 
                             SectionHeader {
+                                id: timerHeader
                                 hub: root
-                                Layout.topMargin: 6
+                                Layout.topMargin: 6 + Math.max(0, Math.round(calendarLine.y - (10 + clockCard.height + 6 + timerHeader.height + timerCard.height + 3 * 14)))
                                 title: timerCard.title
                                 badge: timerCard.statusText
                                 badgeAccent: timerCard.running
@@ -538,7 +553,7 @@ PanelWindow {
 
                             SectionHeader {
                                 hub: root
-                                title: "Мировое время"
+                                title: I18n.tr("Мировое время")
                             }
 
                             WorldClockCard {
@@ -591,7 +606,7 @@ PanelWindow {
 
                             SectionHeader {
                                 hub: root
-                                title: "Аптайм"
+                                title: I18n.tr("Аптайм")
                             }
 
                             UptimeCard {
@@ -614,7 +629,7 @@ PanelWindow {
 
                             SectionHeader {
                                 hub: root
-                                title: "Программы за сегодня"
+                                title: I18n.tr("Программы за сегодня")
                                 badge: uptimeCard.allAppsSorted.length > 0 ? String(uptimeCard.allAppsSorted.length) : ""
                             }
 
@@ -639,7 +654,7 @@ PanelWindow {
 
                             SectionHeader {
                                 hub: root
-                                title: "Открытые окна"
+                                title: I18n.tr("Открытые окна")
                                 badge: appsCard.count > 0 ? String(appsCard.count) : ""
                             }
 

@@ -17,7 +17,8 @@ Usage: ${0##*/} [options]
   (no option)    update: keep your own changes (binds, settings) and merge new ones in
   --reset        reinstall configs: everything back to the Snowflake defaults (with a backup)
   --check        only show which new commits are on GitHub, change nothing
-  --dry-run      show what update would do with your files, change nothing
+  --dry-run      walk through the update screens and list what would happen, change nothing
+  --from-source  compile changed components here instead of downloading them (always on Arch and Void)
   --no-build     update configs only, do not rebuild Quickshell / Waybar / tools
   --yes          do not ask before --reset
   --full-log     show the full build output instead of progress lines
@@ -204,7 +205,6 @@ plan_dots() {
         fi
     done
     (( any )) || ok "Nothing would be rebuilt"
-    info "Dry run finished, nothing was changed. Run without --dry-run to apply."
 }
 
 # ------------------------- COLORS -------------------------
@@ -253,8 +253,9 @@ while (( $# )); do
     case "$1" in
         --reset) MODE="reset" ;;
         --check) MODE="check" ;;
-        --dry-run) MODE="dry" ;;
+        --dry-run) UI_DRY=1 ;;
         --no-build) NO_BUILD=1 ;;
+        --from-source) FROM_SOURCE=1 ;;
         --yes) UI_YES=1 ;;
         --verbose | --full-log) UI_VERBOSE=1 ;;
         --pulled) PULLED=1 ;;
@@ -273,25 +274,24 @@ if [[ "$MODE" == check ]]; then
     exit 0
 fi
 
-if [[ "$MODE" == dry ]]; then
+if (( UI_DRY )); then
     ui_banner "Snowflake update" "Dry run, nothing will be changed" nologo
-    plan_dots
-    exit 0
-fi
-
-if (( ! PULLED )); then
+    step "Downloading the new Snowflake version"
+    info "Dry run: git pull skipped, showing the files you have now"
+elif (( ! PULLED )); then
     ui_banner "Snowflake update" "Simply beautiful · keeps your own changes" nologo
     pull_repo
     args=(--pulled)
     if [[ "$MODE" == reset ]]; then args+=(--reset); fi
     if (( NO_BUILD )); then args+=(--no-build); fi
+    if (( FROM_SOURCE )); then args+=(--from-source); fi
     if (( UI_YES )); then args+=(--yes); fi
     if (( UI_VERBOSE )); then args+=(--verbose); fi
     exec bash "$REPO_DIR/update.sh" "${args[@]}"
 fi
 
-(( EUID != 0 )) || die "Run as your normal user, not root."
-mkdir -p "$BUILD_DIR"
+(( EUID != 0 || UI_DRY )) || die "Run as your normal user, not root."
+(( UI_DRY )) || mkdir -p "$BUILD_DIR"
 ui_start "$BUILD_DIR/update-$(date +%F-%H%M%S).log"
 
 CHANGED=()
@@ -301,7 +301,7 @@ for name in "${COMPONENTS[@]}"; do
     was="$(installed_fingerprint "$name")"
     [[ "$now" == "$was" ]] && continue
     if [[ "$name" == hyprland ]]; then
-        if [[ -n "$was" ]]; then HYPRLAND_CHANGED=1; else record_component hyprland; fi
+        if [[ -n "$was" ]]; then HYPRLAND_CHANGED=1; elif (( ! UI_DRY )); then record_component hyprland; fi
         continue
     fi
     CHANGED+=("$name")
@@ -320,16 +320,28 @@ elif (( ${#CHANGED[@]} )); then
 else
     ui_summary_row "Rebuild" "nothing changed"
 fi
+if [[ "$DISTRO" != debian ]]; then ui_summary_row "System" "$DISTRO_LABEL"; fi
 ui_summary_row "Log" "$LOG"
 if [[ "$MODE" == reset ]] && ! ui_confirm; then
     info "Cancelled, nothing was changed."
     exit 0
 fi
+SYSTEM_UPDATE=0
+if [[ "$DISTRO" != debian ]] && (( ! NO_BUILD )); then
+    printf '\n'
+    if ask "  Update the whole system first (recommended on $DISTRO_LABEL)?"; then SYSTEM_UPDATE=1; fi
+fi
+
 printf '\n'
 ui_sudo_keepalive
 
+if (( SYSTEM_UPDATE )); then
+    phase_add shown "$PHASE_SOURCES_LABEL" ensure_deb_src
+fi
 phase_add quiet "System packages" install_packages
-if (( ! NO_BUILD )); then
+if (( ! NO_BUILD && ! FROM_SOURCE && ${#CHANGED[@]} )); then
+    phase_add quiet "Quickshell, Waybar and tools" p_prebuilt_tools
+elif (( ! NO_BUILD )); then
     for name in "${CHANGED[@]}"; do
         case "$name" in
             quickshell) phase_add quiet "Quickshell 0.3.0" p_quickshell ;;
@@ -340,8 +352,13 @@ if (( ! NO_BUILD )); then
         esac
     done
 fi
+if [[ "$DISTRO" != debian ]] && (( ! NO_BUILD )); then
+    phase_add quiet "Compiled programs" repair_components
+fi
 if [[ "$MODE" == reset ]]; then
     phase_add shown "Configs, reset to defaults" reset_dots
+elif (( UI_DRY )); then
+    phase_add shown "Configs, merged with your changes" plan_dots
 else
     phase_add shown "Configs, merged with your changes" merge_dots
 fi
@@ -350,7 +367,9 @@ phase_add shown "Services" enable_services
 phase_add shown "Apply" restart_session_parts
 phase_run_all
 
-printf '\n  %s%s❄  Snowflake is updated%s  %sin %s%s\n' "$C_BOLD" "$C_ICE" "$C_RESET" "$C_DIM" "$(ui_total_time)" "$C_RESET"
+DONE_TEXT="Snowflake is updated"
+if (( UI_DRY )); then DONE_TEXT="Dry run finished, nothing was changed"; fi
+printf '\n  %s%s❄  %s%s  %sin %s%s\n' "$C_BOLD" "$C_ICE" "$DONE_TEXT" "$C_RESET" "$C_DIM" "$(ui_total_time)" "$C_RESET"
 if (( HYPRLAND_CHANGED )); then
     printf '     %s!%s  The Hyprland part changed, update it with: %sbash install.sh%s\n' "$C_WARN" "$C_RESET" "$C_BOLD" "$C_RESET"
 fi

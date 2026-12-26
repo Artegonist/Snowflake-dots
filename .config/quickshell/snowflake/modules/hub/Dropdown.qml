@@ -61,10 +61,10 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         height: dd.headerHeight
-        topLeftRadius: (popupBox.visible && dd.openUpward) ? 0 : 10
-        topRightRadius: (popupBox.visible && dd.openUpward) ? 0 : 10
-        bottomLeftRadius: (popupBox.visible && !dd.openUpward) ? 0 : 10
-        bottomRightRadius: (popupBox.visible && !dd.openUpward) ? 0 : 10
+        topLeftRadius: (popupBox.visible && dd.openUpward) ? 0 : 6
+        topRightRadius: (popupBox.visible && dd.openUpward) ? 0 : 6
+        bottomLeftRadius: (popupBox.visible && !dd.openUpward) ? 0 : 6
+        bottomRightRadius: (popupBox.visible && !dd.openUpward) ? 0 : 6
         color: dd.hub.bgTrack
         border.width: (headerArea.containsMouse && !popupBox.visible) ? 2 : 0
         border.color: dd.hub.accentPrimary
@@ -108,10 +108,10 @@ Item {
         visible: height > 0
         clip: true
         color: dd.hub.bgTrack
-        topLeftRadius: dd.openUpward ? 10 : 0
-        topRightRadius: dd.openUpward ? 10 : 0
-        bottomLeftRadius: dd.openUpward ? 0 : 10
-        bottomRightRadius: dd.openUpward ? 0 : 10
+        topLeftRadius: dd.openUpward ? 6 : 0
+        topRightRadius: dd.openUpward ? 6 : 0
+        bottomLeftRadius: dd.openUpward ? 0 : 6
+        bottomRightRadius: dd.openUpward ? 0 : 6
 
         Behavior on height { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
 
@@ -144,7 +144,7 @@ Item {
         anchors.bottom: dd.openUpward ? headerBtn.bottom : popupBox.bottom
         visible: popupBox.visible
         color: "transparent"
-        radius: 10
+        radius: 6
         border.width: 2
         border.color: dd.hub.accentPrimary
     }

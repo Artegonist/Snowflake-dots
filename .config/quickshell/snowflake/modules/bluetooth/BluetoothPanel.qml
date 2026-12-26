@@ -45,7 +45,6 @@ PanelWindow {
         focusGrab.active = false
         root.mask = emptyRegion
         root.expanded = false
-        root.closeDeviceSettings()
         if (restoreWorkspace)
             returnToWorkspaceTimer.start()
     }
@@ -87,8 +86,10 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
 
     color: "transparent"
-    implicitWidth: 380
-    implicitHeight: 540
+    // ------------------------- UI SCALE -------------------------
+    readonly property real uiScale: UiScale.scaleFor("bluetooth", root.screen, 380, 540)
+    implicitWidth: Math.round(380 * root.uiScale)
+    implicitHeight: Math.round(540 * root.uiScale)
 
     //----------------COLORS----------------
     readonly property color accentPrimary:   Theme.accentPrimary
@@ -210,10 +211,6 @@ PanelWindow {
     property var autoConnectAttempts: ({})
     readonly property int autoConnectCooldownMs: 20000
     property var wasOursAt: ({})
-
-    property bool deviceSettingsVisible: false
-    property var activeSettingsDevice: null
-    property string renameText: ""
 
     readonly property string stateDir: Quickshell.env("HOME") + "/.local/state/quickshell"
     readonly property string stateFilePath: root.stateDir + "/bluetooth-panel.state"
@@ -395,8 +392,6 @@ PanelWindow {
 
     function forgetDevice(device) {
         if (!device) return
-        if (root.activeSettingsDevice === device)
-            root.closeDeviceSettings()
         root.endOp(device.dbusPath)
         const attempts = root.autoConnectAttempts
         delete attempts[device.dbusPath]
@@ -410,25 +405,6 @@ PanelWindow {
     function toggleTrust(device) {
         if (!device) return
         device.trusted = !device.trusted
-    }
-
-    function openDeviceSettings(device) {
-        root.activeSettingsDevice = device
-        root.renameText = device.name
-        root.deviceSettingsVisible = true
-    }
-
-    function closeDeviceSettings() {
-        root.deviceSettingsVisible = false
-        root.activeSettingsDevice = null
-        card.forceActiveFocus()
-    }
-
-    function applyRename() {
-        const dev = root.activeSettingsDevice
-        const newName = root.renameText.trim()
-        if (dev && newName.length > 0 && newName !== dev.name)
-            dev.name = newName
     }
 
     function batteryText(device) {
@@ -445,10 +421,10 @@ PanelWindow {
     }
 
     function statusLabel(device) {
-        if (device.pairing) return "сопряжение…"
-        if (device.connected) return "подключено"
-        if (device.paired) return "сопряжено"
-        return "доступно"
+        if (device.pairing) return I18n.tr("Сопряжениe")
+        if (device.connected) return I18n.tr("Подключено")
+        if (device.paired) return I18n.tr("Сопряжено")
+        return I18n.tr("Доступно")
     }
 
     //----------------REACTIVE----------------
@@ -482,13 +458,13 @@ PanelWindow {
                 repeat: false
                 onTriggered: {
                     if (!opItem.op || !root.btEnabled) return
-                    const name = opItem.op.name || "устройство"
+                    const name = opItem.op.name || I18n.tr("устройство")
                     const action = opItem.op.action
                     if (modelData.pairing)
                         modelData.cancelPair()
                     root.endOp(modelData.dbusPath, action === "disconnect"
-                        ? "Не удалось отключить " + name + " — истекло время ожидания"
-                        : "Не удалось подключить " + name + " — истекло время ожидания")
+                        ? I18n.tr("Не удалось отключить ") + name + I18n.tr(" — истекло время ожидания")
+                        : I18n.tr("Не удалось подключить ") + name + I18n.tr(" — истекло время ожидания"))
                 }
             }
 
@@ -516,7 +492,7 @@ PanelWindow {
                             modelData.connected = true
                         }
                     } else if (!modelData.pairing) {
-                        root.endOp(modelData.dbusPath, "Не удалось сопрячь " + modelData.name)
+                        root.endOp(modelData.dbusPath, I18n.tr("Не удалось сопрячь ") + modelData.name)
                     }
                 }
                 function onConnectedChanged() {
@@ -524,14 +500,14 @@ PanelWindow {
                     if (!op || op.bounce) return
                     if (op.action === "disconnect")
                         root.endOp(modelData.dbusPath,
-                            modelData.connected ? ("Не удалось отключить " + modelData.name) : undefined)
+                            modelData.connected ? (I18n.tr("Не удалось отключить ") + modelData.name) : undefined)
                     else
                         root.endOp(modelData.dbusPath,
-                            modelData.connected ? undefined : ("Не удалось подключить " + modelData.name))
+                            modelData.connected ? undefined : (I18n.tr("Не удалось подключить ") + modelData.name))
                 }
                 function onPairingChanged() {
                     if (!modelData.pairing && !modelData.paired && opItem.op) {
-                        root.endOp(modelData.dbusPath, "Сопряжение отменено")
+                        root.endOp(modelData.dbusPath, I18n.tr("Сопряжение отменено"))
                     }
                 }
                 function onStateChanged() {
@@ -542,10 +518,10 @@ PanelWindow {
                         return
                     if (op.action === "disconnect")
                         root.endOp(modelData.dbusPath, modelData.state === BluetoothDeviceState.Disconnected
-                            ? undefined : ("Не удалось отключить " + modelData.name))
+                            ? undefined : (I18n.tr("Не удалось отключить ") + modelData.name))
                     else
                         root.endOp(modelData.dbusPath, modelData.state === BluetoothDeviceState.Connected
-                            ? undefined : ("Не удалось подключить " + modelData.name))
+                            ? undefined : (I18n.tr("Не удалось подключить ") + modelData.name))
                 }
             }
         }
@@ -608,8 +584,17 @@ PanelWindow {
     }
 
     //----------------LAYOUT----------------
+    Item {
+        id: scaler
+        width: 380
+        height: 540
+        scale: root.uiScale
+        transformOrigin: Item.TopLeft
+    }
+
     Rectangle {
         id: card
+        parent: scaler
         anchors.fill: parent
         radius: 8
         color: root.bgPanel
@@ -622,12 +607,7 @@ PanelWindow {
         scale: 0.85
 
         focus: true
-        Keys.onEscapePressed: {
-            if (root.deviceSettingsVisible)
-                root.closeDeviceSettings()
-            else
-                root.hide()
-        }
+        Keys.onEscapePressed: root.hide()
 
         //----------------ANIMATIONS----------------
         SequentialAnimation {
@@ -701,8 +681,11 @@ PanelWindow {
         //----------------CONTENT----------------
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: 24
-            spacing: 14
+            anchors.topMargin: 25
+            anchors.bottomMargin: 20
+            anchors.leftMargin: 20
+            anchors.rightMargin: 20
+            spacing: 8
             visible: root.btEnabled
 
             //----------------HEADER----------------
@@ -723,7 +706,7 @@ PanelWindow {
 
                     Item {
                         width: 44
-                        height: 24
+                        height: 34
                     }
 
                     Item { Layout.fillWidth: true }
@@ -733,7 +716,7 @@ PanelWindow {
                               ? (root.connectedCount > 1
                                      ? root.connectedDevice.name + " +" + (root.connectedCount - 1)
                                      : (root.connectedDevice ? root.connectedDevice.name : "Bluetooth"))
-                              : "Bluetooth выключен"
+                              : I18n.tr("Bluetooth выключен")
                         color: root.textMain
                         font.pixelSize: 18
                         font.bold: true
@@ -757,9 +740,9 @@ PanelWindow {
                     visible: root.btEnabled
                     clip: true
                     implicitHeight: connectionColumn.implicitHeight + 20
-                    radius: 10
+                    radius: 6
                     color: "transparent"
-                    border.width: 1
+                    border.width: 2
                     border.color: root.accentPrimary
                     property real changeOpacity: 1
                     property real changeScale: 1
@@ -877,7 +860,7 @@ PanelWindow {
                             }
 
                             Text {
-                                text: "Нет подключённых устройств"
+                                text: I18n.tr("Нет подключённых устройств")
                                 color: root.textMain
                                 font.pixelSize: 13
                                 elide: Text.ElideRight
@@ -917,31 +900,13 @@ PanelWindow {
                                     Layout.fillWidth: true
                                     spacing: 8
 
-                                    Rectangle {
-                                        width: 22; height: 22; radius: 11
-                                        color: gearArea.containsMouse ? root.accentSecondary : "transparent"
-                                        Text {
-                                            anchors.centerIn: parent
-                                            text: "󰒓"
-                                            font.pixelSize: 12
-                                            color: root.textDim
-                                        }
-                                        MouseArea {
-                                            id: gearArea
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: root.openDeviceSettings(connectedBlock.device)
-                                        }
-                                    }
-
                                     RowLayout {
                                         spacing: 4
                                         visible: connectedBlock.device.batteryAvailable
                                         Text {
                                             text: root.batteryText(connectedBlock.device)
                                             color: root.textDim
-                                            font.pixelSize: 12
+                                            font.pixelSize: 13
                                         }
                                         Text {
                                             text: root.batteryIcon(Math.round(connectedBlock.device.battery * 100))
@@ -974,7 +939,7 @@ PanelWindow {
                                             anchors.centerIn: parent
                                             visible: parent.iconPath === ""
                                             text: root.fallbackGlyph(connectedBlock.device.icon)
-                                            font.pixelSize: 12
+                                            font.pixelSize: 13
                                             color: root.textDim
                                         }
                                     }
@@ -986,8 +951,8 @@ PanelWindow {
 
                                     Rectangle {
                                         implicitWidth: connectedBlock.actionButtonWidth
-                                        height: 28
-                                        radius: 10
+                                        height: 34
+                                        radius: 6
                                         color: disconnectArea.pressed ? Qt.darker(root.accentPrimary, 1.2)
                                                : disconnectArea.containsMouse ? root.accentSecondary : root.accentPrimary
                                         scale: disconnectArea.pressed ? 0.95 : 1.0
@@ -998,9 +963,9 @@ PanelWindow {
                                         Text {
                                             id: disconnectLabel
                                             anchors.centerIn: parent
-                                            text: "Отключить"
+                                            text: I18n.tr("Отключить")
                                             color: root.bgPanel
-                                            font.pixelSize: 12
+                                            font.pixelSize: 13
                                         }
 
                                         MouseArea {
@@ -1014,8 +979,8 @@ PanelWindow {
 
                                     Rectangle {
                                         implicitWidth: connectedBlock.actionButtonWidth
-                                        height: 28
-                                        radius: 10
+                                        height: 34
+                                        radius: 6
                                         color: forgetArea.pressed ? Qt.darker(root.accentPrimary, 1.2)
                                                : forgetArea.containsMouse ? root.accentSecondary : root.accentPrimary
                                         scale: forgetArea.pressed ? 0.95 : 1.0
@@ -1026,9 +991,9 @@ PanelWindow {
                                         Text {
                                             id: forgetLabel
                                             anchors.centerIn: parent
-                                            text: "Забыть"
+                                            text: I18n.tr("Забыть")
                                             color: root.bgPanel
-                                            font.pixelSize: 12
+                                            font.pixelSize: 13
                                         }
 
                                         MouseArea {
@@ -1041,6 +1006,36 @@ PanelWindow {
                                     }
 
                                     Item { Layout.fillWidth: true }
+
+                                    Rectangle {
+                                        id: trustSwitch
+                                        readonly property bool trusted: connectedBlock.device.trusted
+
+                                        implicitWidth: 34
+                                        implicitHeight: 18
+                                        radius: 9
+                                        Layout.alignment: Qt.AlignVCenter
+                                        color: trustSwitch.trusted ? root.accentPrimary : root.bgInput
+                                        border.width: trustSwitch.trusted ? 0 : 1
+                                        border.color: root.separatorColor
+
+                                        Behavior on color { ColorAnimation { duration: 150 } }
+
+                                        Rectangle {
+                                            width: 12; height: 12; radius: 6
+                                            color: root.bgPanel
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            x: trustSwitch.trusted ? parent.width - width - 3 : 3
+                                            Behavior on x { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                                        }
+
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            anchors.margins: -8
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: root.toggleTrust(connectedBlock.device)
+                                        }
+                                    }
                                 }
 
                                 Rectangle {
@@ -1069,9 +1064,9 @@ PanelWindow {
 
                     Rectangle {
                         id: refreshButton
-                        width: 30
-                        height: 30
-                        radius: 15
+                        width: 34
+                        height: 34
+                        radius: 17
                         color: refreshArea.pressed ? Qt.darker(root.accentPrimary, 1.2)
                                : refreshArea.containsMouse ? root.accentSecondary : root.accentPrimary
                         scale: refreshArea.pressed ? 0.88 : 1.0
@@ -1083,7 +1078,7 @@ PanelWindow {
                             id: refreshIcon
                             anchors.centerIn: parent
                             text: "󰑐"
-                            font.pixelSize: 14
+                            font.pixelSize: 13
                             color: root.bgPanel
 
                             RotationAnimation on rotation {
@@ -1108,9 +1103,9 @@ PanelWindow {
                     Item { Layout.fillWidth: true }
 
                     Text {
-                        text: "Устройства"
+                        text: I18n.tr("Сохранённые")
                         color: root.textDim
-                        font.pixelSize: 12
+                        font.pixelSize: 13
                     }
                 }
 
@@ -1119,7 +1114,7 @@ PanelWindow {
                     visible: root.errorText !== ""
                     text: root.errorText
                     color: root.accentText
-                    font.pixelSize: 12
+                    font.pixelSize: 13
                     wrapMode: Text.WordWrap
                 }
             }
@@ -1165,7 +1160,7 @@ PanelWindow {
                             required property var device
                             Layout.fillWidth: true
                             height: 48
-                            radius: 12
+                            radius: 6
                             color: (devArea.containsMouse || forgetDeviceArea.containsMouse) ? root.bgTrack : "transparent"
                             scale: devArea.pressed ? 0.98 : 1.0
 
@@ -1175,16 +1170,10 @@ PanelWindow {
                             RowLayout {
                                 z: 1
                                 anchors.fill: parent
-                                anchors.leftMargin: 6
-                                anchors.rightMargin: 10
+                                anchors.leftMargin: 0
+                                anchors.rightMargin: 0
                                 spacing: 10
 
-                                Text {
-                                    visible: root.isBusy(deviceRow.device.dbusPath) || deviceRow.device.pairing
-                                    text: "…"
-                                    font.pixelSize: 14
-                                    color: root.accentPrimary
-                                }
 
                                 Rectangle {
                                     id: forgetDeviceButton
@@ -1192,7 +1181,7 @@ PanelWindow {
                                     enabled: root.btEnabled && !root.isBusy(deviceRow.device.dbusPath)
                                     implicitWidth: forgetDeviceLabel.implicitWidth + 14
                                     height: 24
-                                    radius: 8
+                                    radius: 6
                                     color: forgetDeviceArea.pressed ? Qt.darker(root.accentPrimary, 1.2)
                                            : forgetDeviceArea.containsMouse ? root.accentSecondary : root.accentPrimary
                                     opacity: enabled ? 1 : 0.55
@@ -1205,9 +1194,9 @@ PanelWindow {
                                     Text {
                                         id: forgetDeviceLabel
                                         anchors.centerIn: parent
-                                        text: "Забыть"
+                                        text: I18n.tr("Забыть")
                                         color: root.bgPanel
-                                        font.pixelSize: 11
+                                        font.pixelSize: 13
                                     }
 
                                     MouseArea {
@@ -1235,7 +1224,7 @@ PanelWindow {
                                     Text {
                                         text: deviceRow.device.name
                                         color: root.textMain
-                                        font.pixelSize: 13
+                                        font.pixelSize: 15
                                         elide: Text.ElideRight
                                         horizontalAlignment: Text.AlignRight
                                         Layout.fillWidth: true
@@ -1268,7 +1257,7 @@ PanelWindow {
                                         anchors.centerIn: parent
                                         visible: parent.iconPath === ""
                                         text: root.fallbackGlyph(deviceRow.device.icon)
-                                        font.pixelSize: 13
+                                        font.pixelSize: 15
                                         color: root.textDim
                                     }
 
@@ -1314,17 +1303,6 @@ PanelWindow {
                         }
                     }
 
-                    Text {
-                        Layout.fillWidth: true
-                        Layout.rightMargin: 10
-                        visible: savedDeviceModel.count > 0
-                        text: "Сохранённые"
-                        color: root.textDim
-                        font.pixelSize: 11
-                        elide: Text.ElideRight
-                        horizontalAlignment: Text.AlignRight
-                    }
-
                     Repeater {
                         model: savedDeviceModel
                         delegate: deviceRowDelegate
@@ -1341,11 +1319,10 @@ PanelWindow {
 
                     Text {
                         Layout.fillWidth: true
-                        Layout.rightMargin: 10
                         visible: newDeviceModel.count > 0
-                        text: "Новые"
+                        text: I18n.tr("Новые")
                         color: root.textDim
-                        font.pixelSize: 11
+                        font.pixelSize: 13
                         elide: Text.ElideRight
                         horizontalAlignment: Text.AlignRight
                     }
@@ -1359,9 +1336,9 @@ PanelWindow {
                         Layout.fillWidth: true
                         Layout.topMargin: 8
                         visible: savedDeviceModel.count === 0 && newDeviceModel.count === 0 && !root.scanning
-                        text: "Устройства не найдены"
+                        text: I18n.tr("Устройства не найдены")
                         color: root.textDim
-                        font.pixelSize: 12
+                        font.pixelSize: 13
                         horizontalAlignment: Text.AlignHCenter
                     }
                 }
@@ -1398,7 +1375,7 @@ PanelWindow {
                         target: btToggleButton
                         width: 120
                         height: 120
-                        radius: 28
+                        radius: 10
                     }
                 },
                 State {
@@ -1412,11 +1389,11 @@ PanelWindow {
                     }
                     PropertyChanges {
                         target: btToggleButton
-                        width: 36
-                        height: 36
-                        radius: 10
-                        anchors.topMargin: 24
-                        anchors.leftMargin: 24
+                        width: 34
+                        height: 34
+                        radius: 6
+                        anchors.topMargin: 25
+                        anchors.leftMargin: 20
                     }
                 }
             ]
@@ -1529,276 +1506,6 @@ PanelWindow {
                     pressHandled = true
                     resetFill()
                     root.setAdapterEnabled(false)
-                }
-            }
-        }
-
-        //----------------SETTINGS----------------
-        Rectangle {
-            anchors.fill: parent
-            z: 30
-            radius: 8
-            color: Qt.rgba(0, 0, 0, 0.55)
-            visible: root.deviceSettingsVisible
-            opacity: root.deviceSettingsVisible ? 1 : 0
-
-            Behavior on opacity { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-
-            MouseArea {
-                anchors.fill: parent
-                hoverEnabled: true
-                onClicked: {}
-                onWheel: function(wheel) { wheel.accepted = true }
-            }
-
-            Rectangle {
-                width: parent.width - 40
-                anchors.centerIn: parent
-                radius: 18
-                color: root.bgPanel
-                border.width: 2
-                border.color: root.accentPrimary
-                height: settingsColumn.height + 32
-
-                ColumnLayout {
-                    id: settingsColumn
-                    anchors.centerIn: parent
-                    width: parent.width - 32
-                    spacing: 12
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 8
-
-                        Text {
-                            text: root.activeSettingsDevice ? root.activeSettingsDevice.name : ""
-                            color: root.textMain
-                            font.pixelSize: 15
-                            font.bold: true
-                            elide: Text.ElideRight
-                            horizontalAlignment: Text.AlignRight
-                            Layout.fillWidth: true
-                        }
-
-                        Item {
-                            width: 20; height: 20
-
-                            readonly property string iconPath:
-                                root.activeSettingsDevice ? root.safeIconPath(root.activeSettingsDevice.icon) : ""
-
-                            Image {
-                                anchors.fill: parent
-                                visible: parent.iconPath !== ""
-                                source: parent.iconPath
-                            }
-                            Text {
-                                anchors.centerIn: parent
-                                visible: parent.iconPath === ""
-                                text: root.activeSettingsDevice ? root.fallbackGlyph(root.activeSettingsDevice.icon) : "󰂯"
-                                font.pixelSize: 13
-                                color: root.textDim
-                            }
-                        }
-                    }
-
-                    //----------------RENAME----------------
-                    Rectangle {
-                        Layout.fillWidth: true
-                        height: 38
-                        radius: 12
-                        color: root.bgInput
-                        border.width: 1
-                        border.color: renameField.activeFocus ? root.accentPrimary : root.separatorColor
-
-                        Behavior on border.color { ColorAnimation { duration: 120 } }
-
-                        TextInput {
-                            id: renameField
-                            anchors.fill: parent
-                            anchors.leftMargin: 12
-                            anchors.rightMargin: 12
-                            verticalAlignment: TextInput.AlignVCenter
-                            color: root.inputTextColor
-                            font.pixelSize: 13
-                            clip: true
-                            text: root.renameText
-                            onTextChanged: root.renameText = text
-                            Keys.onReturnPressed: root.applyRename()
-                            Keys.onEscapePressed: root.closeDeviceSettings()
-                        }
-                    }
-
-                    //----------------BATTERY----------------
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 8
-                        visible: root.activeSettingsDevice && root.activeSettingsDevice.batteryAvailable
-
-                        Item { Layout.fillWidth: true }
-
-                        Text {
-                            text: "Заряд: "
-                                  + (root.activeSettingsDevice ? root.batteryText(root.activeSettingsDevice) : "")
-                            color: root.textMain
-                            font.pixelSize: 13
-                        }
-                        Text {
-                            text: root.activeSettingsDevice
-                                  ? root.batteryIcon(Math.round(root.activeSettingsDevice.battery * 100)) : ""
-                            font.pixelSize: 14
-                            color: root.accentPrimary
-                        }
-                    }
-
-                    //----------------TRUST----------------
-                    Rectangle {
-                        id: trustRow
-                        Layout.fillWidth: true
-                        height: 42
-                        radius: 12
-                        color: trustArea.containsMouse ? root.bgTrack : "transparent"
-                        border.width: 1
-                        border.color: root.separatorColor
-
-                        Behavior on color { ColorAnimation { duration: 120 } }
-
-                        readonly property bool trusted:
-                            root.activeSettingsDevice ? root.activeSettingsDevice.trusted : false
-
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.leftMargin: 12
-                            anchors.rightMargin: 12
-                            spacing: 10
-
-                            Rectangle {
-                                id: trustSwitch
-                                width: 38; height: 20; radius: 10
-                                color: trustRow.trusted ? root.accentPrimary : root.bgInput
-                                border.width: trustRow.trusted ? 0 : 1
-                                border.color: root.separatorColor
-
-                                Behavior on color { ColorAnimation { duration: 150 } }
-
-                                Rectangle {
-                                    width: 14; height: 14; radius: 7
-                                    color: root.bgPanel
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    x: trustRow.trusted ? parent.width - width - 3 : 3
-                                    Behavior on x { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-                                }
-                            }
-
-                            Text {
-                                text: trustRow.trusted ? "Доверенное устройство" : "Сделать доверенным"
-                                color: root.textMain
-                                font.pixelSize: 12
-                                elide: Text.ElideRight
-                                horizontalAlignment: Text.AlignRight
-                                Layout.fillWidth: true
-                            }
-
-                            Text {
-                                text: "󰕥"
-                                font.pixelSize: 14
-                                color: trustRow.trusted ? root.accentPrimary : root.textDim
-
-                                Behavior on color { ColorAnimation { duration: 150 } }
-                            }
-                        }
-
-                        MouseArea {
-                            id: trustArea
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.toggleTrust(root.activeSettingsDevice)
-                        }
-                    }
-
-                    //----------------ANC----------------
-                    Rectangle {
-                        Layout.fillWidth: true
-                        implicitHeight: ancNote.implicitHeight + 16
-                        radius: 12
-                        color: root.bgTrack
-                        opacity: 0.7
-
-                        Text {
-                            id: ancNote
-                            anchors.fill: parent
-                            anchors.margins: 8
-                            text: "Управление шумоподавлением недоступно через системный Bluetooth: "
-                                + "Nothing Ear использует закрытый протокол, а не стандартный BlueZ. "
-                                + "Настраивается только в приложении Nothing X (Android/iOS)."
-                            color: root.textDim
-                            font.pixelSize: 10
-                            wrapMode: Text.WordWrap
-                        }
-                    }
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 10
-
-                        Rectangle {
-                            Layout.fillWidth: true
-                            height: 34
-                            radius: 12
-                            color: doneArea.pressed ? Qt.darker(root.accentPrimary, 1.15)
-                                   : doneArea.containsMouse ? root.accentSecondary : root.accentPrimary
-                            scale: doneArea.pressed ? 0.96 : 1.0
-
-                            Behavior on color { ColorAnimation { duration: 120 } }
-                            Behavior on scale { NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
-
-                            Text {
-                                anchors.centerIn: parent
-                                text: "Готово"
-                                color: root.bgPanel
-                                font.pixelSize: 12
-                                font.bold: true
-                            }
-
-                            MouseArea {
-                                id: doneArea
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    root.applyRename()
-                                    root.closeDeviceSettings()
-                                }
-                            }
-                        }
-
-                        Rectangle {
-                            Layout.fillWidth: true
-                            height: 34
-                            radius: 12
-                            color: settingsForgetArea.pressed ? Qt.darker(root.accentPrimary, 1.2)
-                                   : settingsForgetArea.containsMouse ? root.accentSecondary : root.accentPrimary
-                            scale: settingsForgetArea.pressed ? 0.96 : 1.0
-
-                            Behavior on color { ColorAnimation { duration: 120 } }
-                            Behavior on scale { NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
-
-                            Text {
-                                anchors.centerIn: parent
-                                text: "Забыть"
-                                color: root.bgPanel
-                                font.pixelSize: 12
-                            }
-
-                            MouseArea {
-                                id: settingsForgetArea
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.forgetDevice(root.activeSettingsDevice)
-                            }
-                        }
-                    }
                 }
             }
         }

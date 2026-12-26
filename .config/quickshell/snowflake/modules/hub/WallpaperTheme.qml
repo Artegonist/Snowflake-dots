@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "../../services"
 
 Item {
     id: wt
@@ -22,12 +23,12 @@ Item {
     property bool failed: false
 
     readonly property var schemes: [
-        { id: "scheme-tonal-spot",   title: "Спокойная" },
-        { id: "scheme-content",      title: "Как на обоях" },
-        { id: "scheme-expressive",   title: "Выразительная" },
-        { id: "scheme-fruit-salad",  title: "Фруктовая" },
-        { id: "scheme-neutral",      title: "Приглушённая" },
-        { id: "scheme-monochrome",   title: "Монохром" }
+        { id: "scheme-tonal-spot",   title: I18n.tr("Спокойная") },
+        { id: "scheme-content",      title: I18n.tr("Как на обоях") },
+        { id: "scheme-expressive",   title: I18n.tr("Выразительная") },
+        { id: "scheme-fruit-salad",  title: I18n.tr("Фруктовая") },
+        { id: "scheme-neutral",      title: I18n.tr("Приглушённая") },
+        { id: "scheme-monochrome",   title: I18n.tr("Монохром") }
     ]
 
     readonly property var keys: ["accent_primary", "accent_secondary", "bg_panel_waybar", "bg_panel_battery",
@@ -119,7 +120,7 @@ Item {
         }
         wt.busy = true
         wt.failed = false
-        wt.status = "Сканирую обои…"
+        wt.status = I18n.tr("Сканирую обои…")
         scanProc.imagePath = path
         scanProc.running = true
     }
@@ -200,7 +201,7 @@ Item {
         const srcs = []
         const other = []
         for (const line of text.split("\n")) {
-            if (line.indexOf("ERR:") === 0) { wt.finish(false, line.slice(4)); return }
+            if (line.indexOf("ERR:") === 0) { wt.finish(false, I18n.tr(line.slice(4))); return }
             if (line.indexOf("IMG:") === 0) img = line.slice(4).trim()
             else if (line.indexOf("SRC:") === 0) srcs.push(line.slice(4).trim().toLowerCase())
             else if (line.trim() !== "") other.push(line.trim())
@@ -225,18 +226,18 @@ Item {
             let i = clean.findIndex(l => /error|ошибк|failed|not found|invalid|unexpected/i.test(l))
             if (i < 0) i = Math.max(0, clean.length - 3)
             const err = clean.slice(i, i + 4).join(" · ").replace(/^Error:\s*·?\s*/i, "")
-            wt.finish(false, "matugen не вернул цвета" + (err ? ": " + err.slice(0, 300) : "")
-                      + "\nПодробности: ~/.cache/hub-module/wallpaper-theme.log")
+            wt.finish(false, I18n.tr("matugen не вернул цвета") + (err ? ": " + err.slice(0, 300) : "")
+                      + I18n.tr("\nПодробности: ~/.cache/hub-module/wallpaper-theme.log"))
             return
         }
         const theme = wt.buildTheme(data.colors || data, wt.mode, wt.glow)
         if (!theme) {
-            wt.finish(false, "Непонятный формат ответа matugen")
+            wt.finish(false, I18n.tr("Непонятный формат ответа matugen"))
             return
         }
         wt.lastWallpaper = img
         wt.lastColors = theme
-        wt.status = "Применяю…"
+        wt.status = I18n.tr("Применяю…")
         const file = { theme: {} }
         for (const k of wt.keys) file.theme[k] = { color: theme[k] }
         applyProc.payload = JSON.stringify(file, null, 2)
@@ -259,9 +260,9 @@ Item {
                 wt.lastRun = Date.now()
                 wt.save()
                 wt.hub.reloadColors()
-                wt.finish(true, "Готово — тема собрана из обоев")
+                wt.finish(true, I18n.tr("Готово — тема собрана из обоев"))
             } else {
-                wt.finish(false, "matugen json завершился с ошибкой (" + code + ")")
+                wt.finish(false, I18n.tr("matugen json завершился с ошибкой (") + code + ")")
             }
         }
     }

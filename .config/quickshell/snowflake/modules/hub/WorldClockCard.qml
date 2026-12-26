@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell.Io
+import "../../services"
 
 ColumnLayout {
     id: root
@@ -46,12 +47,12 @@ ColumnLayout {
         const cityKey = t.getUTCFullYear() * 10000 + t.getUTCMonth() * 100 + t.getUTCDate()
 
         const diff = off + local.getTimezoneOffset()
-        let diffText = "как здесь"
+        let diffText = I18n.tr("как здесь")
         if (diff !== 0) {
             const a = Math.abs(diff)
-            diffText = (diff > 0 ? "+" : "−") + Math.floor(a / 60) + (a % 60 ? ":" + root.pad(a % 60) : "") + " ч"
+            diffText = (diff > 0 ? "+" : "−") + Math.floor(a / 60) + (a % 60 ? ":" + root.pad(a % 60) : "") + I18n.tr(" ч")
         }
-        const dayText = cityKey > localKey ? " · завтра" : cityKey < localKey ? " · вчера" : ""
+        const dayText = cityKey > localKey ? I18n.tr(" · завтра") : cityKey < localKey ? I18n.tr(" · вчера") : ""
 
         return {
             hm: root.pad(h) + ":" + root.pad(t.getUTCMinutes()),
@@ -83,9 +84,9 @@ ColumnLayout {
     function addCity(label, zone) {
         zone = String(zone || "").trim()
         label = String(label || "").trim() || root.zoneLabel(zone)
-        if (zone === "") return "Выберите часовой пояс"
-        if (root.cities.length >= root.maxCities) return "Не больше " + root.maxCities + " городов"
-        if (root.cities.some(c => c.zone === zone && c.label === label)) return "Такой город уже есть"
+        if (zone === "") return I18n.tr("Выберите часовой пояс")
+        if (root.cities.length >= root.maxCities) return I18n.tr("Не больше ") + root.maxCities + I18n.tr(" городов")
+        if (root.cities.some(c => c.zone === zone && c.label === label)) return I18n.tr("Такой город уже есть")
         root.cities = root.cities.concat([{ label: label, zone: zone }])
         root.save()
         root.refreshOffsets()
@@ -176,7 +177,7 @@ ColumnLayout {
             width: list.width
             height: 52
             radius: 10
-            color: rowHover.hovered ? Qt.lighter(root.hub.bgTrack, 1.18) : root.hub.bgTrack
+            color: rowHover.hovered ? Qt.lighter(root.hub.bgTrack, 1.25) : root.hub.bgTrack
 
             Behavior on color { ColorAnimation { duration: 140; easing.type: Easing.OutCubic } }
 
@@ -194,7 +195,7 @@ ColumnLayout {
 
                     Text {
                         Layout.fillWidth: true
-                        text: cityRow.modelData.label
+                        text: I18n.tr(cityRow.modelData.label)
                         color: root.hub.textMain
                         font.pixelSize: 14
                         elide: Text.ElideRight
@@ -233,14 +234,14 @@ ColumnLayout {
         visible: root.cities.length === 0
         implicitHeight: 52
         radius: 10
-        color: emptyHover.hovered ? Qt.lighter(root.hub.bgTrack, 1.18) : root.hub.bgTrack
+        color: emptyHover.hovered ? Qt.lighter(root.hub.bgTrack, 1.25) : root.hub.bgTrack
 
         HoverHandler { id: emptyHover; cursorShape: Qt.PointingHandCursor }
         TapHandler { onTapped: root.hub.openSettings("clock") }
 
         Text {
             anchors.centerIn: parent
-            text: "Добавить города — в настройках"
+            text: I18n.tr("Добавить город")
             color: root.hub.textDim
             font.pixelSize: 13
         }
