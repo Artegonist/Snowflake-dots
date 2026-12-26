@@ -99,7 +99,6 @@ PanelWindow {
     readonly property int pad: 20
     readonly property int gap: 16
     readonly property int pageGap: 48
-    // Hub рисуется в эталонном размере baseWidth x baseHeight и масштабируется целиком (см. services/UiScale.qml)
     readonly property int baseWidth: 1500
     readonly property int baseHeight: 800
     readonly property real uiScale: UiScale.scaleFor("hub", root.screen, root.baseWidth, root.baseHeight)
