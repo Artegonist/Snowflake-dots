@@ -421,10 +421,10 @@ PanelWindow {
     }
 
     function statusLabel(device) {
-        if (device.pairing) return "Сопряжениe"
-        if (device.connected) return "Подключено"
-        if (device.paired) return "Сопряжено"
-        return "Доступно"
+        if (device.pairing) return I18n.tr("Сопряжениe")
+        if (device.connected) return I18n.tr("Подключено")
+        if (device.paired) return I18n.tr("Сопряжено")
+        return I18n.tr("Доступно")
     }
 
     //----------------REACTIVE----------------
@@ -458,13 +458,13 @@ PanelWindow {
                 repeat: false
                 onTriggered: {
                     if (!opItem.op || !root.btEnabled) return
-                    const name = opItem.op.name || "устройство"
+                    const name = opItem.op.name || I18n.tr("устройство")
                     const action = opItem.op.action
                     if (modelData.pairing)
                         modelData.cancelPair()
                     root.endOp(modelData.dbusPath, action === "disconnect"
-                        ? "Не удалось отключить " + name + " — истекло время ожидания"
-                        : "Не удалось подключить " + name + " — истекло время ожидания")
+                        ? I18n.tr("Не удалось отключить ") + name + I18n.tr(" — истекло время ожидания")
+                        : I18n.tr("Не удалось подключить ") + name + I18n.tr(" — истекло время ожидания"))
                 }
             }
 
@@ -492,7 +492,7 @@ PanelWindow {
                             modelData.connected = true
                         }
                     } else if (!modelData.pairing) {
-                        root.endOp(modelData.dbusPath, "Не удалось сопрячь " + modelData.name)
+                        root.endOp(modelData.dbusPath, I18n.tr("Не удалось сопрячь ") + modelData.name)
                     }
                 }
                 function onConnectedChanged() {
@@ -500,14 +500,14 @@ PanelWindow {
                     if (!op || op.bounce) return
                     if (op.action === "disconnect")
                         root.endOp(modelData.dbusPath,
-                            modelData.connected ? ("Не удалось отключить " + modelData.name) : undefined)
+                            modelData.connected ? (I18n.tr("Не удалось отключить ") + modelData.name) : undefined)
                     else
                         root.endOp(modelData.dbusPath,
-                            modelData.connected ? undefined : ("Не удалось подключить " + modelData.name))
+                            modelData.connected ? undefined : (I18n.tr("Не удалось подключить ") + modelData.name))
                 }
                 function onPairingChanged() {
                     if (!modelData.pairing && !modelData.paired && opItem.op) {
-                        root.endOp(modelData.dbusPath, "Сопряжение отменено")
+                        root.endOp(modelData.dbusPath, I18n.tr("Сопряжение отменено"))
                     }
                 }
                 function onStateChanged() {
@@ -518,10 +518,10 @@ PanelWindow {
                         return
                     if (op.action === "disconnect")
                         root.endOp(modelData.dbusPath, modelData.state === BluetoothDeviceState.Disconnected
-                            ? undefined : ("Не удалось отключить " + modelData.name))
+                            ? undefined : (I18n.tr("Не удалось отключить ") + modelData.name))
                     else
                         root.endOp(modelData.dbusPath, modelData.state === BluetoothDeviceState.Connected
-                            ? undefined : ("Не удалось подключить " + modelData.name))
+                            ? undefined : (I18n.tr("Не удалось подключить ") + modelData.name))
                 }
             }
         }
@@ -716,7 +716,7 @@ PanelWindow {
                               ? (root.connectedCount > 1
                                      ? root.connectedDevice.name + " +" + (root.connectedCount - 1)
                                      : (root.connectedDevice ? root.connectedDevice.name : "Bluetooth"))
-                              : "Bluetooth выключен"
+                              : I18n.tr("Bluetooth выключен")
                         color: root.textMain
                         font.pixelSize: 18
                         font.bold: true
@@ -860,7 +860,7 @@ PanelWindow {
                             }
 
                             Text {
-                                text: "Нет подключённых устройств"
+                                text: I18n.tr("Нет подключённых устройств")
                                 color: root.textMain
                                 font.pixelSize: 13
                                 elide: Text.ElideRight
@@ -963,7 +963,7 @@ PanelWindow {
                                         Text {
                                             id: disconnectLabel
                                             anchors.centerIn: parent
-                                            text: "Отключить"
+                                            text: I18n.tr("Отключить")
                                             color: root.bgPanel
                                             font.pixelSize: 13
                                         }
@@ -991,7 +991,7 @@ PanelWindow {
                                         Text {
                                             id: forgetLabel
                                             anchors.centerIn: parent
-                                            text: "Забыть"
+                                            text: I18n.tr("Забыть")
                                             color: root.bgPanel
                                             font.pixelSize: 13
                                         }
@@ -1103,7 +1103,7 @@ PanelWindow {
                     Item { Layout.fillWidth: true }
 
                     Text {
-                        text: "Сохранённые"
+                        text: I18n.tr("Сохранённые")
                         color: root.textDim
                         font.pixelSize: 13
                     }
@@ -1194,7 +1194,7 @@ PanelWindow {
                                     Text {
                                         id: forgetDeviceLabel
                                         anchors.centerIn: parent
-                                        text: "Забыть"
+                                        text: I18n.tr("Забыть")
                                         color: root.bgPanel
                                         font.pixelSize: 13
                                     }
@@ -1320,7 +1320,7 @@ PanelWindow {
                     Text {
                         Layout.fillWidth: true
                         visible: newDeviceModel.count > 0
-                        text: "Новые"
+                        text: I18n.tr("Новые")
                         color: root.textDim
                         font.pixelSize: 13
                         elide: Text.ElideRight
@@ -1336,7 +1336,7 @@ PanelWindow {
                         Layout.fillWidth: true
                         Layout.topMargin: 8
                         visible: savedDeviceModel.count === 0 && newDeviceModel.count === 0 && !root.scanning
-                        text: "Устройства не найдены"
+                        text: I18n.tr("Устройства не найдены")
                         color: root.textDim
                         font.pixelSize: 13
                         horizontalAlignment: Text.AlignHCenter
