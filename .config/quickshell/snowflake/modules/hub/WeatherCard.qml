@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell.Io
+import "../../services"
 
 Item {
     id: root
@@ -26,7 +27,7 @@ Item {
     // ------------------------- DATA -------------------------
     property var forecast: []
     property int selectedDay: 0
-    property string status: "загрузка…"
+    property string status: I18n.tr("загрузка…")
 
     property string provider: "wttr"
     property string owmKey: ""
@@ -134,8 +135,8 @@ Item {
 
     // ------------------------- WTTR.IN PARSING -------------------------
     readonly property var compassRu: ({
-        N: "С", NNE: "ССВ", NE: "СВ", ENE: "ВСВ", E: "В", ESE: "ВЮВ", SE: "ЮВ", SSE: "ЮЮВ",
-        S: "Ю", SSW: "ЮЮЗ", SW: "ЮЗ", WSW: "ЗЮЗ", W: "З", WNW: "ЗСЗ", NW: "СЗ", NNW: "ССЗ"
+        N: I18n.tr("С"), NNE: I18n.tr("ССВ"), NE: I18n.tr("СВ"), ENE: I18n.tr("ВСВ"), E: I18n.tr("В"), ESE: I18n.tr("ВЮВ"), SE: I18n.tr("ЮВ"), SSE: I18n.tr("ЮЮВ"),
+        S: I18n.tr("Ю"), SSW: I18n.tr("ЮЮЗ"), SW: I18n.tr("ЮЗ"), WSW: I18n.tr("ЗЮЗ"), W: I18n.tr("З"), WNW: I18n.tr("ЗСЗ"), NW: I18n.tr("СЗ"), NNW: I18n.tr("ССЗ")
     })
 
     readonly property var compass16: ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
@@ -177,7 +178,8 @@ Item {
 
     function ruDesc(obj) {
         if (!obj) return ""
-        if (obj.lang_ru && obj.lang_ru[0] && obj.lang_ru[0].value) return obj.lang_ru[0].value
+        const local = obj["lang_" + I18n.lang]
+        if (local && local[0] && local[0].value) return local[0].value
         if (obj.weatherDesc && obj.weatherDesc[0]) return obj.weatherDesc[0].value
         return ""
     }
@@ -191,11 +193,11 @@ Item {
     function uvWord(uv) {
         const v = parseInt(uv)
         if (isNaN(v)) return ""
-        if (v <= 2) return "низк."
-        if (v <= 5) return "умер."
-        if (v <= 7) return "высок."
-        if (v <= 10) return "оч. выс."
-        return "экстр."
+        if (v <= 2) return I18n.tr("низк.")
+        if (v <= 5) return I18n.tr("умер.")
+        if (v <= 7) return I18n.tr("высок.")
+        if (v <= 10) return I18n.tr("оч. выс.")
+        return I18n.tr("экстр.")
     }
 
     function buildDay(w, idx, cur) {
@@ -211,11 +213,11 @@ Item {
         const windDeg = parseInt(src.winddirDegree) || 0
         const uv = (idx === 0 && cur) ? cur.uvIndex : w.uvIndex
 
-        const names = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"]
+        const names = [I18n.tr("Вс"), I18n.tr("Пн"), I18n.tr("Вт"), I18n.tr("Ср"), I18n.tr("Чт"), I18n.tr("Пт"), I18n.tr("Сб")]
         const dp = String(w.date || "").split("-")
-        let tab = "День " + (idx + 1)
-        if (idx === 0) tab = "Сегодня"
-        else if (idx === 1) tab = "Завтра"
+        let tab = I18n.tr("День ") + (idx + 1)
+        if (idx === 0) tab = I18n.tr("Сегодня")
+        else if (idx === 1) tab = I18n.tr("Завтра")
         else if (dp.length === 3)
             tab = names[new Date(parseInt(dp[0]), parseInt(dp[1]) - 1, parseInt(dp[2])).getDay()] + " " + parseInt(dp[2])
 
@@ -236,19 +238,19 @@ Item {
             intensity: root.rainIntensity(src.weatherCode),
             night: night,
             big: ((idx === 0 && cur) ? cur.temp_C : w.maxtempC) + "°",
-            sub: idx === 0 ? ("ощущ. " + (cur ? cur.FeelsLikeC : "?") + "°") : ("ср. " + w.avgtempC + "°"),
+            sub: idx === 0 ? (I18n.tr("ощущ. ") + (cur ? cur.FeelsLikeC : "?") + "°") : (I18n.tr("ср. ") + w.avgtempC + "°"),
             range: "↑ " + w.maxtempC + "°  ↓ " + w.mintempC + "°",
             desc: root.ruDesc(src),
-            sun: "Восход " + root.toHM(astro.sunrise) + " · Закат " + root.toHM(astro.sunset),
+            sun: I18n.tr("Восход ") + root.toHM(astro.sunrise) + I18n.tr(" · Закат ") + root.toHM(astro.sunset),
             windKmh: windKmh,
             windDeg: windDeg,
             tiles: [
-                { label: "Ветер " + (root.compassRu[src.winddir16Point] || ""), value: root.windArrow(windDeg) + " " + windKmh + " км/ч" },
-                { label: "Давление", value: (src.pressure || "—") + " гПа" },
-                { label: "Осадки", value: precip.toFixed(1) + " мм" },
-                { label: "УФ-индекс", value: (uv !== undefined ? uv : "—") + " · " + root.uvWord(uv) },
-                { label: "Видимость", value: (src.visibility || "—") + " км" },
-                { label: "Влажность", value: (src.humidity || "—") + "%" }
+                { label: I18n.tr("Ветер ") + (root.compassRu[src.winddir16Point] || ""), value: root.windArrow(windDeg) + " " + windKmh + I18n.tr(" км/ч") },
+                { label: I18n.tr("Давление"), value: (src.pressure || "—") + I18n.tr(" гПа") },
+                { label: I18n.tr("Осадки"), value: precip.toFixed(1) + I18n.tr(" мм") },
+                { label: I18n.tr("УФ-индекс"), value: (uv !== undefined ? uv : "—") + " · " + root.uvWord(uv) },
+                { label: I18n.tr("Видимость"), value: (src.visibility || "—") + I18n.tr(" км") },
+                { label: I18n.tr("Влажность"), value: (src.humidity || "—") + "%" }
             ],
             nowTemp: (idx === 0 && cur) ? parseInt(cur.temp_C) : undefined,
             hourly: hourly.map(h => ({ h: parseInt(h.time) / 100, temp: parseInt(h.tempC) }))
@@ -301,11 +303,11 @@ Item {
         }
 
         const todayP = root.localParts(nowTs, tz)
-        const names = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"]
+        const names = [I18n.tr("Вс"), I18n.tr("Пн"), I18n.tr("Вт"), I18n.tr("Ср"), I18n.tr("Чт"), I18n.tr("Пт"), I18n.tr("Сб")]
         const sunrise = (cur.sys && cur.sys.sunrise) || 0
         const sunset = (cur.sys && cur.sys.sunset) || 0
-        const sunText = "Восход " + (sunrise ? root.hmOf(sunrise, tz) : "--:--")
-                        + " · Закат " + (sunset ? root.hmOf(sunset, tz) : "--:--")
+        const sunText = I18n.tr("Восход ") + (sunrise ? root.hmOf(sunrise, tz) : "--:--")
+                        + I18n.tr(" · Закат ") + (sunset ? root.hmOf(sunset, tz) : "--:--")
 
         const days = []
         for (let k = 0; k < 3; k++) {
@@ -339,9 +341,9 @@ Item {
             const clouds = (src.clouds && src.clouds.all !== undefined) ? src.clouds.all : "—"
             const vis = (src.visibility !== undefined) ? src.visibility / 1000 : -1
 
-            let tab = "День " + (k + 1)
-            if (k === 0) tab = "Сегодня"
-            else if (k === 1) tab = "Завтра"
+            let tab = I18n.tr("День ") + (k + 1)
+            if (k === 0) tab = I18n.tr("Сегодня")
+            else if (k === 1) tab = I18n.tr("Завтра")
             else tab = names[dd.getUTCDay()] + " " + dd.getUTCDate()
 
             let night = false
@@ -353,19 +355,19 @@ Item {
                 intensity: root.owmIntensity(w0.id),
                 night: night,
                 big: (k === 0 ? Math.round(cur.main.temp) : maxT) + "°",
-                sub: k === 0 ? ("ощущ. " + Math.round(cur.main.feels_like) + "°") : ("ср. " + avgT + "°"),
+                sub: k === 0 ? (I18n.tr("ощущ. ") + Math.round(cur.main.feels_like) + "°") : (I18n.tr("ср. ") + avgT + "°"),
                 range: "↑ " + maxT + "°  ↓ " + minT + "°",
                 desc: root.cap(w0.description),
                 sun: sunText,
                 windKmh: windKmh,
                 windDeg: windDeg,
                 tiles: [
-                    { label: "Ветер " + dirName, value: root.windArrow(windDeg) + " " + windKmh + " км/ч" },
-                    { label: "Давление", value: ((src.main && src.main.pressure) || "—") + " гПа" },
-                    { label: "Осадки", value: precip.toFixed(1) + " мм" },
-                    { label: "Облачность", value: clouds + "%" },
-                    { label: "Видимость", value: vis < 0 ? "—" : (vis >= 10 ? "10+ км" : vis.toFixed(1) + " км") },
-                    { label: "Влажность", value: ((src.main && src.main.humidity) || "—") + "%" }
+                    { label: I18n.tr("Ветер ") + dirName, value: root.windArrow(windDeg) + " " + windKmh + I18n.tr(" км/ч") },
+                    { label: I18n.tr("Давление"), value: ((src.main && src.main.pressure) || "—") + I18n.tr(" гПа") },
+                    { label: I18n.tr("Осадки"), value: precip.toFixed(1) + I18n.tr(" мм") },
+                    { label: I18n.tr("Облачность"), value: clouds + "%" },
+                    { label: I18n.tr("Видимость"), value: vis < 0 ? "—" : (vis >= 10 ? I18n.tr("10+ км") : vis.toFixed(1) + I18n.tr(" км")) },
+                    { label: I18n.tr("Влажность"), value: ((src.main && src.main.humidity) || "—") + "%" }
                 ],
                 nowTemp: k === 0 ? Math.round(cur.main.temp) : undefined,
                 hourly: slots.map(s => ({ h: s.p.h + s.p.mi / 60, temp: Math.round(s.it.main.temp) }))
@@ -392,7 +394,7 @@ Item {
 
     function afterSettingsLoaded() {
         if (root.provider === "owm" && root.owmKey.length === 0)
-            root.status = "Нужен API-ключ OpenWeather"
+            root.status = I18n.tr("Нужен API-ключ OpenWeather")
         else
             root.refresh()
     }
@@ -400,8 +402,8 @@ Item {
     function applySettings(provider, city, key) {
         city = String(city || "").trim()
         key = String(key || "").trim()
-        if (city.length === 0) return "Укажите город"
-        if (provider === "owm" && key.length === 0) return "Для OpenWeather нужен API-ключ"
+        if (city.length === 0) return I18n.tr("Укажите город")
+        if (provider === "owm" && key.length === 0) return I18n.tr("Для OpenWeather нужен API-ключ")
         root.provider = provider === "owm" ? "owm" : "wttr"
         root.city = city
         root.owmKey = key
@@ -410,8 +412,8 @@ Item {
 
         root.forecast = []
         root.selectedDay = 0
-        root.status = "загрузка…"
-        root.settingsMsg = "Сохранено, обновляю…"
+        root.status = I18n.tr("загрузка…")
+        root.settingsMsg = I18n.tr("Сохранено, обновляю…")
         root.refresh()
         return ""
     }
@@ -427,7 +429,7 @@ Item {
     Process {
         id: weatherProc
         running: false
-        command: ["curl", "-s", "--max-time", "5", "wttr.in/" + encodeURIComponent(root.city) + "?format=j1&lang=ru"]
+        command: ["curl", "-s", "--max-time", "5", "wttr.in/" + encodeURIComponent(root.city) + "?format=j1&lang=" + I18n.lang]
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
@@ -438,13 +440,13 @@ Item {
                         days.push(root.buildDay(data.weather[i], i, cur))
                     root.forecast = days
                     root.status = ""
-                    root.settingsMsg = "Готово — погода обновлена"
+                    root.settingsMsg = I18n.tr("Готово — погода обновлена")
                     root.lastUpdate = Date.now()
                     root.offline = false
                 } catch (e) {
                     root.offline = true
-                    if (root.forecast.length === 0) root.status = "нет связи с wttr.in"
-                    root.settingsMsg = "wttr.in: нет данных (проверьте город и сеть)"
+                    if (root.forecast.length === 0) root.status = I18n.tr("нет связи с wttr.in")
+                    root.settingsMsg = I18n.tr("wttr.in: нет данных (проверьте город и сеть)")
                 }
             }
         }
@@ -455,7 +457,7 @@ Item {
         running: false
         command: ["curl", "-s", "--max-time", "8",
             "https://api.openweathermap.org/data/2.5/weather?q=" + encodeURIComponent(root.city)
-            + "&appid=" + root.owmKey + "&units=metric&lang=ru"]
+            + "&appid=" + root.owmKey + "&units=metric&lang=" + I18n.owmLang]
         stdout: StdioCollector { onStreamFinished: root.handleOwm("cur", text) }
     }
 
@@ -464,18 +466,18 @@ Item {
         running: false
         command: ["curl", "-s", "--max-time", "8",
             "https://api.openweathermap.org/data/2.5/forecast?q=" + encodeURIComponent(root.city)
-            + "&appid=" + root.owmKey + "&units=metric&lang=ru"]
+            + "&appid=" + root.owmKey + "&units=metric&lang=" + I18n.owmLang]
         stdout: StdioCollector { onStreamFinished: root.handleOwm("fc", text) }
     }
 
     function handleOwm(kind, text) {
         let data = null
-        try { data = JSON.parse(text) } catch (e) { root.offline = true; root.fail("Нет связи"); return }
+        try { data = JSON.parse(text) } catch (e) { root.offline = true; root.fail(I18n.tr("Нет связи")); return }
         root.offline = false
         if (String(data.cod) !== "200") {
             const code = parseInt(data.cod)
-            root.fail(code === 401 ? "OpenWeather: неверный или ещё не активный ключ"
-                      : code === 404 ? "OpenWeather: город не найден"
+            root.fail(code === 401 ? I18n.tr("OpenWeather: неверный или ещё не активный ключ")
+                      : code === 404 ? I18n.tr("OpenWeather: город не найден")
                       : "OpenWeather: " + (data.message || data.cod))
             return
         }
@@ -485,20 +487,20 @@ Item {
         if (root.owmCur && root.owmFc) {
             try {
                 const days = root.buildOwmDays(root.owmCur, root.owmFc)
-                if (days.length === 0) { root.fail("OpenWeather: нет данных"); return }
+                if (days.length === 0) { root.fail(I18n.tr("OpenWeather: нет данных")); return }
                 root.forecast = days
                 root.status = ""
-                root.settingsMsg = "Готово — погода обновлена"
+                root.settingsMsg = I18n.tr("Готово — погода обновлена")
                 root.lastUpdate = Date.now()
             } catch (e) {
-                root.fail("OpenWeather: не удалось разобрать ответ")
+                root.fail(I18n.tr("OpenWeather: не удалось разобрать ответ"))
             }
         }
     }
 
     function refresh() {
         if (root.provider === "owm") {
-            if (root.owmKey.length === 0) { root.status = "Нужен API-ключ OpenWeather"; return }
+            if (root.owmKey.length === 0) { root.status = I18n.tr("Нужен API-ключ OpenWeather"); return }
             root.owmCur = null
             root.owmFc = null
             owmCurProc.running = false
@@ -512,6 +514,14 @@ Item {
     }
 
     Component.onCompleted: settingsFile.load()
+
+    Connections {
+        target: I18n
+
+        function onLangChanged() {
+            root.refresh()
+        }
+    }
     Timer { interval: 15 * 60 * 1000; running: true; repeat: true; onTriggered: root.refresh() }
 
     property bool offline: false
@@ -1325,18 +1335,18 @@ Item {
             Text {
                 id: statusText
                 visible: root.forecast.length === 0
-                text: root.status === "загрузка…" ? root.status : root.status + "  ·  настройки"
+                text: root.status === I18n.tr("загрузка…") ? root.status : root.status + I18n.tr("  ·  настройки")
                 color: statusHover.hovered ? root.textMain : root.textDim
                 font.pixelSize: 12
 
                 HoverHandler {
                     id: statusHover
-                    enabled: root.status !== "загрузка…"
+                    enabled: root.status !== I18n.tr("загрузка…")
                     cursorShape: Qt.PointingHandCursor
                 }
 
                 TapHandler {
-                    enabled: root.status !== "загрузка…"
+                    enabled: root.status !== I18n.tr("загрузка…")
                     onTapped: root.hub.openSettings("weather")
                 }
 
@@ -1389,9 +1399,13 @@ Item {
                         height: 34
                         radius: 6
                         color: active ? "transparent"
-                               : (tabArea.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(0, 0, 0, 0.18))
+                               : (tabArea.containsMouse ? root.hub.accentSecondary : Qt.rgba(0, 0, 0, 0.18))
 
-                        Behavior on color { ColorAnimation { duration: 160 } }
+                        scale: tabArea.pressed ? 0.93 : 1.0
+
+                        Behavior on color { ColorAnimation { duration: 180; easing.type: Easing.OutCubic } }
+
+                        Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutBack } }
 
                         Text {
                             anchors.centerIn: parent
