@@ -826,5 +826,10 @@ var table = {
     "Заполните все поля": ["Fill in all fields", "Wypełnij wszystkie pola", "Заповніть усі поля", "Udfyld alle felter"],
     "Пока ни одного города": ["No cities yet", "Brak miast", "Поки жодного міста", "Ingen byer endnu"],
     "Пока нет данных": ["No data yet", "Brak danych", "Поки немає даних", "Ingen data endnu"],
-    "Записать комбинацию": ["Record a combination", "Nagraj kombinację", "Записати комбінацію", "Optag en kombination"]
+    "Записать комбинацию": ["Record a combination", "Nagraj kombinację", "Записати комбінацію", "Optag en kombination"],
+    "Заряд и режим питания": ["Charge and power mode", "Poziom i tryb zasilania", "Заряд і режим живлення", "Opladning og strømtilstand"],
+    "настройки в хабе": ["hub settings", "ustawienia huba", "налаштування хаба", "indstillinger i hubben"],
+    "Снег, дождь, листья и сакура со звуком": ["Snow, rain, leaves and sakura with sound", "Śnieg, deszcz, liście i sakura z dźwiękiem", "Сніг, дощ, листя й сакура зі звуком", "Sne, regn, blade og sakura med lyd"],
+    "Всё готово": ["All set", "Wszystko gotowe", "Усе готово", "Alt er klar"],
+    "Зажми и держи": ["Press and hold", "Naciśnij i przytrzymaj", "Затисни й тримай", "Hold inde"]
 }
