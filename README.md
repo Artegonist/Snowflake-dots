@@ -1,8 +1,16 @@
 # SNOWFLAKE-DOTFILES
 
-![Snowflake desktop](Rice%20demo/snowflake-103646.png)
+![Snowflake Hub](Rice%20demo/2026-12-27-004648_hyprshot.png)
 
 <table>
+  <tr>
+    <td><img src="Rice%20demo/2026-12-27-004713_hyprshot.png" alt="Equalizer"></td>
+    <td><img src="Rice%20demo/2026-12-27-004751_hyprshot.png" alt="System monitor"></td>
+  </tr>
+  <tr>
+    <td><img src="Rice%20demo/2026-12-27-004622_hyprshot.png" alt="Battery panel"></td>
+    <td><img src="Rice%20demo/snowflake-103646.png" alt="Snowflake desktop"></td>
+  </tr>
   <tr>
     <td><img src="Rice%20demo/snowflake-104245.png" alt="Snowflake demo 1"></td>
     <td><img src="Rice%20demo/snowflake-104417.png" alt="Snowflake demo 2"></td>
