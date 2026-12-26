@@ -256,7 +256,7 @@ PanelWindow {
             }
 
             Text {
-                text: row.muted ? "Выкл" : Math.round(row.frac * 100) + "%"
+                text: row.muted ? I18n.tr("Выкл") : Math.round(row.frac * 100) + "%"
                 color: row.root.textDim
                 font.pixelSize: 13
             }
@@ -700,7 +700,7 @@ PanelWindow {
                     Layout.fillWidth: true
                     text: selector.currentNode
                         ? (selector.currentNode.nickname || selector.currentNode.description || selector.currentNode.name)
-                        : "Устройство не выбрано"
+                        : I18n.tr("Устройство не выбрано")
                     color: selector.root.textMain
                     font.pixelSize: selector.fontSize
                     elide: Text.ElideRight
@@ -857,7 +857,7 @@ PanelWindow {
                 Layout.fillWidth: true
                 Layout.alignment: Qt.AlignTop
                 root: page.root
-                label: "Устройство вывода"
+                label: I18n.tr("Устройство вывода")
                 fontSize: 14
                 icon: "󰕾"
                 devices: page.root.outputDevices
@@ -870,7 +870,7 @@ PanelWindow {
                 Layout.fillWidth: true
                 Layout.alignment: Qt.AlignTop
                 root: page.root
-                label: "Устройство ввода"
+                label: I18n.tr("Устройство ввода")
                 fontSize: 14
                 icon: "󰍬"
                 devices: page.root.inputDevices
@@ -902,7 +902,7 @@ PanelWindow {
             VolumeRow {
                 Layout.fillWidth: true
                 root: page.root
-                label: "Выход: " + (page.root.sinkNode ? page.root.sinkNode.description : "—")
+                label: I18n.tr("Выход: ") + (page.root.sinkNode ? page.root.sinkNode.description : "—")
                 icon: "󰕾"
                 audio: page.root.sinkAudio
             }
@@ -910,7 +910,7 @@ PanelWindow {
             VolumeRow {
                 Layout.fillWidth: true
                 root: page.root
-                label: "Микрофон: " + (page.root.sourceNode ? page.root.sourceNode.description : "—")
+                label: I18n.tr("Микрофон: ") + (page.root.sourceNode ? page.root.sourceNode.description : "—")
                 icon: "󰍬"
                 audio: page.root.sourceAudio
             }
@@ -922,7 +922,7 @@ PanelWindow {
             }
 
             Text {
-                text: "Приложения"
+                text: I18n.tr("Приложения")
                 color: page.root.textDim
                 font.pixelSize: 13
             }
@@ -946,7 +946,7 @@ PanelWindow {
                         delegate: VolumeRow {
                             Layout.fillWidth: true
                             root: page.root
-                            label: modelData.properties["application.name"] || modelData.description || "Приложение"
+                            label: modelData.properties["application.name"] || modelData.description || I18n.tr("Приложение")
                             icon: "󰎈"
                             audio: modelData.audio
                         }
@@ -954,7 +954,7 @@ PanelWindow {
 
                     Text {
                         visible: page.root.streamNodes.length === 0
-                        text: "Нет активных потоков"
+                        text: I18n.tr("Нет активных потоков")
                         color: page.root.textDim
                         font.pixelSize: 13
                     }
@@ -1193,7 +1193,7 @@ PanelWindow {
 
             // ------------------------- PRESETS -------------------------
             Text {
-                text: "Пресеты"
+                text: I18n.tr("Пресеты")
                 color: eqPage.root.textDim
                 font.pixelSize: 13
             }
@@ -1228,7 +1228,7 @@ PanelWindow {
                         Text {
                             id: chipText
                             anchors.centerIn: parent
-                            text: chip.presetName
+                            text: I18n.presetName(chip.presetName)
                             font.pixelSize: 13
                             color: chip.active ? eqPage.root.bgPanel : eqPage.root.textMain
                         }
@@ -1287,7 +1287,7 @@ PanelWindow {
                         Text {
                             anchors.centerIn: parent
                             visible: !customChip.editing
-                            text: eqPage.customPresetName(customChip.index)
+                            text: I18n.presetName(eqPage.customPresetName(customChip.index))
                             font.pixelSize: 13
                             color: customChip.active ? eqPage.root.bgPanel : eqPage.root.textMain
                         }
@@ -1575,7 +1575,7 @@ PanelWindow {
 
                         Text {
                             anchors.centerIn: parent
-                            text: "Микшер"
+                            text: I18n.tr("Микшер")
                             font.pixelSize: 13
                             font.bold: root.currentTab === "mixer"
                             color: root.currentTab === "mixer" ? root.bgPanel : root.textDim
@@ -1604,7 +1604,7 @@ PanelWindow {
 
                         Text {
                             anchors.centerIn: parent
-                            text: "Эквалайзер"
+                            text: I18n.tr("Эквалайзер")
                             font.pixelSize: 13
                             font.bold: root.currentTab === "eq"
                             color: root.currentTab === "eq" ? root.bgPanel : root.textDim
