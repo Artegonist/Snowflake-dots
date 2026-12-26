@@ -91,15 +91,15 @@ PanelWindow {
         const h = Math.floor(totalMin / 60)
         const m = totalMin % 60
         if (h > 0)
-            return h + " ч " + m + " мин"
-        return m + " мин"
+            return h + I18n.tr(" ч ") + m + I18n.tr(" мин")
+        return m + I18n.tr(" мин")
     }
 
     readonly property string timeLabel: {
-        if (!ready) return "Нет данных о батарее"
-        if (fullyCharged) return "Батарея заряжена"
-        if (charging) return "До полной зарядки: " + formatTime(battery.timeToFull)
-        return "Осталось: " + formatTime(battery.timeToEmpty)
+        if (!ready) return I18n.tr("Нет данных о батарее")
+        if (fullyCharged) return I18n.tr("Батарея заряжена")
+        if (charging) return I18n.tr("До полной зарядки: ") + formatTime(battery.timeToFull)
+        return I18n.tr("Осталось: ") + formatTime(battery.timeToEmpty)
     }
 
     // ---------- ANIMATED BATTERY FILL ----------
@@ -133,9 +133,9 @@ PanelWindow {
     }
 
     readonly property var profiles: [
-        { label: "Экономия", profile: PowerProfile.PowerSaver },
-        { label: "Баланс", profile: PowerProfile.Balanced },
-        { label: "Мощность", profile: PowerProfile.Performance }
+        { label: I18n.tr("Экономия"), profile: PowerProfile.PowerSaver },
+        { label: I18n.tr("Баланс"), profile: PowerProfile.Balanced },
+        { label: I18n.tr("Мощность"), profile: PowerProfile.Performance }
     ]
 
     HyprlandFocusGrab {
@@ -283,7 +283,7 @@ PanelWindow {
             Text {
                 id: headerText
                 Layout.fillWidth: true
-                text: "Режим питания"
+                text: I18n.tr("Режим питания")
                 color: root.textDim
                 font.pixelSize: 13
 
