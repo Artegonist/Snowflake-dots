@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell.Hyprland
 import Quickshell.Io
+import "../../services"
 
 ColumnLayout {
     id: root
@@ -86,9 +87,9 @@ ColumnLayout {
 
     function wsTitle(wsId, wsName) {
         if (wsId > 0)
-            return "Рабочий стол " + wsId + (wsName && wsName !== String(wsId) ? " · " + wsName : "")
+            return I18n.tr("Рабочий стол ") + wsId + (wsName && wsName !== String(wsId) ? " · " + wsName : "")
         const name = wsName.startsWith("special:") ? wsName.slice(8) : ""
-        return "Скрытый стол" + (name && name !== "special" ? " · " + name : "")
+        return I18n.tr("Скрытый стол") + (name && name !== "special" ? " · " + name : "")
     }
 
     function plural(n, one, few, many) {
@@ -256,7 +257,7 @@ ColumnLayout {
                     }
 
                     Text {
-                        text: item.winCount + " " + root.plural(item.winCount, "окно", "окна", "окон")
+                        text: item.winCount + " " + I18n.windows(item.winCount)
                         color: root.hub.textDim
                         font.pixelSize: 12
                     }
@@ -268,7 +269,7 @@ ColumnLayout {
                 id: card
                 anchors.fill: parent
                 visible: !item.isHeader
-                radius: 10
+                radius: 6
                 color: item.focused ? root.hub.workspaceActive
                      : rowHover.hovered ? root.hub.accentSecondary : root.hub.bgTrack
                 scale: rowArea.pressed ? 0.98 : 1.0
@@ -319,7 +320,7 @@ ColumnLayout {
                             Layout.fillWidth: true
                             readonly property string name: winIcon.appName !== item.title ? winIcon.appName : ""
                             visible: text !== ""
-                            text: [name, item.floating ? "плавающее" : ""].filter(s => s !== "").join(" · ")
+                            text: [name, item.floating ? I18n.tr("плавающее") : ""].filter(s => s !== "").join(" · ")
                             color: item.focused ? Qt.rgba(root.hub.onWorkspaceActive.r, root.hub.onWorkspaceActive.g, root.hub.onWorkspaceActive.b, 0.7)
                                                 : root.hub.textDim
                             font.pixelSize: 12
@@ -330,10 +331,10 @@ ColumnLayout {
                     Rectangle {
                         implicitWidth: 26
                         implicitHeight: 26
-                        radius: 7
+                        radius: 6
                         opacity: rowHover.hovered ? 1 : 0
                         color: closeArea.containsMouse ? root.hub.danger : Qt.rgba(0, 0, 0, 0.18)
-                        scale: closeArea.pressed ? 0.9 : 1.0
+                        scale: closeArea.pressed ? 0.95 : 1.0
 
                         Behavior on opacity { NumberAnimation { duration: 140 } }
                         Behavior on color { ColorAnimation { duration: 120 } }
@@ -380,7 +381,7 @@ ColumnLayout {
 
         Text {
             Layout.alignment: Qt.AlignHCenter
-            text: "Нет открытых окон"
+            text: I18n.tr("Нет открытых окон")
             color: root.hub.textDim
             font.pixelSize: 14
         }
