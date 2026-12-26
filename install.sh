@@ -52,7 +52,7 @@ SERVICE_UNITS=(bluetooth.service NetworkManager.service power-profiles-daemon.se
 SERVICE_PREPARE=""
 
 RUNTIME_PKGS=(
-    git curl wget unzip jq socat python3 file
+    git curl wget unzip jq socat python3 python3-venv file
     kitty nautilus firefox-esr fastfetch
     swaybg cliphist wl-clipboard wtype grim slurp
     cava playerctl brightnessctl easyeffects ffmpeg
@@ -109,6 +109,7 @@ Usage: ${0##*/} [options]
   --from-source      compile everything here instead of downloading ready packages (always on Arch and Void)
   --session-only     only (re)install the login session, build nothing
   --dots-only        only copy configs, fonts and themes, build nothing
+  --dry-run          walk through the installer screens, install and change nothing
   --yes              do not ask for confirmation before starting
   --full-log         show the full build output instead of progress lines
   -h, --help         show this help
@@ -632,6 +633,16 @@ verify() {
     return "$fail"
 }
 
+preview_result() {
+    local cmd
+    printf '\n  %sResult%s\n' "$C_BOLD" "$C_RESET"
+    for cmd in "${VERIFY_CMDS[@]}" "JetBrainsMono Nerd Font" "Symbols Nerd Font"; do
+        printf '  %s✓%s  %s\n' "$C_OK" "$C_RESET" "$cmd"
+    done
+    printf '\n  %s%s❄  Dry run finished, nothing was installed%s  %sin %s%s\n' "$C_BOLD" "$C_ICE" "$C_RESET" "$C_DIM" "$(ui_total_time)" "$C_RESET"
+    print_finish_hint
+}
+
 # ------------------------- PHASES -------------------------
 p_hyprland()   { install_hyprland; if (( ! SKIP_HYPRLAND )); then record_component hyprland; fi; }
 p_quickshell() { install_quickshell; record_component quickshell; }
@@ -664,6 +675,7 @@ while (( $# )); do
         --from-source) FROM_SOURCE=1 ;;
         --session-only) SESSION_ONLY=1; SKIP_HYPRLAND=1 ;;
         --yes) UI_YES=1 ;;
+        --dry-run) UI_DRY=1 ;;
         --verbose | --full-log) UI_VERBOSE=1 ;;
         -h | --help) usage; exit 0 ;;
         *) usage; die "Unknown option: $1" ;;
@@ -671,10 +683,13 @@ while (( $# )); do
     shift
 done
 
-mkdir -p "$BUILD_DIR"
+(( UI_DRY )) || mkdir -p "$BUILD_DIR"
 ui_start "$BUILD_DIR/install-$(date +%F-%H%M%S).log"
 
 ui_banner "Snowflake installer" "$BANNER_SUBTITLE"
+if (( UI_DRY )); then
+    ui_summary_row "Dry run" "nothing is installed or changed"
+fi
 if (( SESSION_ONLY )); then
     ui_summary_row "Mode" "login session only (--session-only)"
 elif (( DOTS_ONLY )); then
@@ -746,7 +761,9 @@ phase_add quiet "Theme $THEME" apply_theme
 phase_add shown "Services" enable_services
 phase_run_all
 
-if verify; then
+if (( UI_DRY )); then
+    preview_result
+elif verify; then
     printf '\n  %s%s❄  Snowflake is installed%s  %sin %s%s\n' "$C_BOLD" "$C_ICE" "$C_RESET" "$C_DIM" "$(ui_total_time)" "$C_RESET"
     print_finish_hint
 else

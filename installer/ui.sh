@@ -4,6 +4,7 @@
 UI_TTY=0
 UI_VERBOSE=${UI_VERBOSE:-0}
 UI_YES=${UI_YES:-0}
+UI_DRY=${UI_DRY:-0}
 UI_IN_PHASE=0
 UI_STEP=0
 UI_TOTAL=0
@@ -93,6 +94,7 @@ ui_confirm() {
 
 # ------------------------- SUDO -------------------------
 ui_sudo_keepalive() {
+    (( UI_DRY )) && return 0
     sudo -v || die "sudo is required"
     ( while kill -0 "$$" 2>/dev/null; do sudo -n -v 2>/dev/null; sleep 45; done ) &
     UI_SUDO_PID=$!
@@ -191,6 +193,11 @@ phase_shown() {
     fi
 }
 
+ui_fake() {
+    sleep "${SNOWFLAKE_DRY_DELAY:-1.2}"
+    info "Dry run: this step was not executed"
+}
+
 phase_run_all() {
     local entry mode label fn
     UI_TOTAL=${#UI_PHASES[@]}
@@ -198,6 +205,7 @@ phase_run_all() {
     for entry in "${UI_PHASES[@]}"; do
         IFS='|' read -r mode label fn <<<"$entry"
         UI_STEP=$((UI_STEP + 1))
+        if (( UI_DRY )) && [[ "$fn" != plan_dots ]]; then fn=ui_fake; fi
         if [[ "$mode" == quiet ]] && (( ! UI_VERBOSE )); then
             phase_quiet "$label" "$fn"
         else
@@ -212,10 +220,15 @@ ui_start() {
     [[ -t 1 ]] && UI_TTY=1
     ui_colors
     exec 3>&1
-    LOG="$logfile"
-    mkdir -p "$(dirname "$LOG")"
-    : > "$LOG"
-    UI_WARN_FILE="$(mktemp)"
+    if (( UI_DRY )); then
+        LOG=/dev/null
+        UI_WARN_FILE=/dev/null
+    else
+        LOG="$logfile"
+        mkdir -p "$(dirname "$LOG")"
+        : > "$LOG"
+        UI_WARN_FILE="$(mktemp)"
+    fi
     UI_START=$SECONDS
     UI_ERR_TRAP="$(trap -p ERR)"
     trap ui_cleanup EXIT

@@ -1,0 +1,66 @@
+name: Prebuilt packages
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, release-candidate]
+    paths:
+      - install.sh
+      - installer/**
+      - patches/**
+      - .github/workflows/prebuilt.yml
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 350
+    container: debian:trixie
+    steps:
+      - name: Prepare Debian
+        run: |
+          sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/debian.sources
+          apt-get update
+          apt-get install -y sudo git curl ca-certificates xz-utils pciutils lsb-release file
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          useradd -m builder
+          echo 'builder ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/builder
+          mkdir out
+          chown -R builder "$PWD"
+          sudo -u builder -H env TERM=xterm USER=builder bash installer/build-packages.sh "$PWD/out"
+          sudo -u builder -H bash installer/build-packages.sh id > out/id
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prebuilt-${{ matrix.arch }}
+          path: out/
+
+  release:
+    needs: build
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: prebuilt-*
+          path: out
+          merge-multiple: true
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag="prebuilt-$(cat out/id)"
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --target "$GITHUB_SHA" --latest=false --title "$tag" --notes "Ready packages for Debian 13"
+          gh release upload "$tag" out/*.tar.xz out/*.sha256 --clobber
