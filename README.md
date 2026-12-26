@@ -9,18 +9,7 @@
   </tr>
   <tr>
     <td><img src="Rice%20demo/2026-12-27-004622_hyprshot.png" alt="Battery panel"></td>
-    <td><img src="Rice%20demo/snowflake-103646.png" alt="Snowflake desktop"></td>
-  </tr>
-  <tr>
-    <td><img src="Rice%20demo/snowflake-104245.png" alt="Snowflake demo 1"></td>
-    <td><img src="Rice%20demo/snowflake-104417.png" alt="Snowflake demo 2"></td>
-  </tr>
-  <tr>
-    <td><img src="Rice%20demo/snowflake-104728.png" alt="Snowflake demo 3"></td>
-    <td><img src="Rice%20demo/snowflake-104934.png" alt="Snowflake demo 4"></td>
-  </tr>
-  <tr>
-    <td colspan="2"><img src="Rice%20demo/snowflake-105018.png" alt="Snowflake demo 5"></td>
+    <td><img src="Rice%20demo/snowflake-104245.png" alt="Terminal, clock and visualizer"></td>
   </tr>
 </table>
 
