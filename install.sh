@@ -10,6 +10,15 @@ INSTALLED_ENV="$STATE_DIR/installed.env"
 THEME="bloodsnow"
 SKIP_HYPRLAND=0
 DOTS_ONLY=0
+SESSION_ONLY=0
+FROM_SOURCE=0
+PREBUILT_URL="https://github.com/Artegonist/Snowflake-dots/releases/download"
+PREBUILT_SHARE="/usr/local/share/snowflake-prebuilt"
+BRANCH="$(git -C "$REPO_DIR" symbolic-ref --quiet --short HEAD 2>/dev/null || true)"
+case "$BRANCH" in
+    "" | main | release-candidate) ;;
+    *) FROM_SOURCE=1 ;;
+esac
 
 DH_REPO="https://github.com/LinuxBeginnings/Debian-Hyprland.git"
 DH_REV="82f81c6f76dceb99a05f7236003244253248a1ae"
@@ -33,11 +42,20 @@ ICON_THEME="Adwaita"
 CURSOR_THEME="Flat-Remix-Blue-Dark"
 CURSOR_SIZE=24
 
+DISTRO="debian"
+VERIFY_CMDS=(Hyprland hyprctl uwsm hypridle hyprlock qs waybar wofi matugen hyprshot swaybg cliphist kitty fastfetch nmcli)
+BANNER_SUBTITLE="Simply beautiful · Hyprland rice for Debian 13"
+PHASE_SOURCES_LABEL="APT sources"
+PHASE_HYPRLAND_LABEL="Hyprland 0.55.3 (Debian-Hyprland)"
+PHASE_SESSION_LABEL="Login session (uwsm)"
+SERVICE_UNITS=(bluetooth.service NetworkManager.service power-profiles-daemon.service upower.service)
+SERVICE_PREPARE=""
+
 RUNTIME_PKGS=(
     git curl wget unzip jq socat python3 file
     kitty nautilus firefox-esr fastfetch
     swaybg cliphist wl-clipboard wtype grim slurp
-    cava playerctl brightnessctl easyeffects
+    cava playerctl brightnessctl easyeffects ffmpeg
     network-manager rfkill upower power-profiles-daemon
     bluez bluez-tools
     pipewire pipewire-pulse wireplumber
@@ -48,6 +66,11 @@ RUNTIME_PKGS=(
     qml6-module-qtquick-effects qml6-module-qtquick-window qml6-module-qtquick-controls
     qml6-module-qtquick-templates qml6-module-qtqml-models qml6-module-qtqml-workerscript
     fontconfig gsettings-desktop-schemas libglib2.0-bin
+)
+
+DESKTOP_PKGS=(
+    gvfs gvfs-backends ffmpeg imagemagick pavucontrol pulseaudio-utils
+    python3-requests xdg-utils inxi
 )
 
 BUILD_PKGS=(
@@ -82,7 +105,9 @@ usage() {
 Usage: ${0##*/} [options]
 
   --theme NAME       default theme from .config/matugen/themes (default: $THEME)
-  --skip-hyprland    do not run Debian-Hyprland (Hyprland is already installed)
+  --skip-hyprland    do not install Hyprland (it is already installed)
+  --from-source      compile everything here instead of downloading ready packages (always on Arch and Void)
+  --session-only     only (re)install the login session, build nothing
   --dots-only        only copy configs, fonts and themes, build nothing
   --yes              do not ask for confirmation before starting
   --full-log         show the full build output instead of progress lines
@@ -140,7 +165,7 @@ preflight() {
 }
 
 ensure_deb_src() {
-    (( SKIP_HYPRLAND )) && return 0
+    (( SKIP_HYPRLAND || ! FROM_SOURCE )) && return 0
     if grep -rqsE '^(deb-src|Types:.*deb-src)' /etc/apt/sources.list /etc/apt/sources.list.d/; then
         return 0
     fi
@@ -168,7 +193,12 @@ install_packages() {
     disable_yazi_repo
     sudo DEBIAN_FRONTEND=noninteractive apt-get update || warn "apt update reported errors (often a broken third-party repository), continuing with the package lists that loaded"
     apt_install "${RUNTIME_PKGS[@]}"
-    (( DOTS_ONLY )) || apt_install "${BUILD_PKGS[@]}"
+    (( DOTS_ONLY )) && return 0
+    if (( FROM_SOURCE )); then
+        apt_install "${BUILD_PKGS[@]}"
+    elif (( ! SKIP_HYPRLAND )); then
+        apt_install "${DESKTOP_PKGS[@]}"
+    fi
 }
 
 # ------------------------- HYPRLAND -------------------------
@@ -481,7 +511,8 @@ enable_services() {
     step "Services"
     local unit
     check_libraries
-    for unit in bluetooth.service NetworkManager.service power-profiles-daemon.service upower.service; do
+    if [[ -n "$SERVICE_PREPARE" ]]; then "$SERVICE_PREPARE"; fi
+    for unit in "${SERVICE_UNITS[@]}"; do
         sudo systemctl enable --now "$unit" 2>/dev/null || warn "Could not enable $unit"
     done
     for unit in pipewire.socket pipewire-pulse.socket wireplumber.service swaync.service; do
@@ -492,7 +523,7 @@ enable_services() {
         sudo systemctl --global disable waybar.service 2>/dev/null || true
         systemctl --user disable --now waybar.service 2>/dev/null || true
         systemctl --user mask waybar.service 2>/dev/null || warn "Could not mask waybar.service"
-        info "Masked waybar.service from the Debian package, Hyprland starts the patched Waybar itself"
+        info "Masked waybar.service from the distribution package, Hyprland starts the patched Waybar itself"
     fi
     ok "Services enabled"
 }
@@ -503,10 +534,18 @@ patch_sum() {
     for f in "$@"; do cat "$REPO_DIR/patches/$f"; done | sha256sum | cut -c1-16
 }
 
+hyprland_fingerprint_body() {
+    printf '%s' "$DH_REV $(patch_sum debian-hyprland-preset-defaults.patch) $(sha256sum < "$REPO_DIR/installer/debian-hyprland-preset.sh")"
+}
+
+print_finish_hint() {
+    printf '     Reboot, then on the login screen pick %sHyprland (uwsm-managed)%s.\n' "$C_BOLD" "$C_RESET"
+}
+
 fingerprint() {
     local body
     case "$1" in
-        hyprland)   body="$DH_REV $(patch_sum debian-hyprland-preset-defaults.patch) $(sha256sum < "$REPO_DIR/installer/debian-hyprland-preset.sh")" ;;
+        hyprland)   body="$(hyprland_fingerprint_body)" ;;
         quickshell) body="$CLI11_REV $CPPTRACE_REV $QS_REV $(declare -f install_quickshell)" ;;
         waybar)     body="$WAYBAR_REV $(patch_sum waybar-hyprland-legacy-ipc.patch waybar-taskbar-squash-fix.patch) $(declare -f install_waybar)" ;;
         wofi)       body="$WOFI_REV $(declare -f install_wofi)" ;;
@@ -533,12 +572,40 @@ record_component() {
     printf '%s=%s\n' "$name" "$fp" >> "$INSTALLED_ENV"
 }
 
+prebuilt_id() {
+    local name all=""
+    for name in "${COMPONENTS[@]}"; do
+        all+="$(fingerprint "$name") "
+    done
+    all+="$(sha256sum < "$REPO_DIR/installer/build-packages.sh")"
+    printf '%s' "$all" | sha256sum | cut -c1-16
+}
+
+install_prebuilt() {
+    local part="$1" file url tmp
+    local -a deps
+    file="snowflake-$part-$(dpkg --print-architecture).tar.xz"
+    url="${SNOWFLAKE_PREBUILT_URL:-$PREBUILT_URL/prebuilt-$(prebuilt_id)}"
+    tmp="$(mktemp -d)"
+    curl -fL --retry 3 -o "$tmp/$file" "$url/$file" \
+        && curl -fL --retry 3 -o "$tmp/$file.sha256" "$url/$file.sha256" \
+        || die "Could not download $url/$file. It may not be built yet (see the Actions tab on GitHub). To compile here instead, add --from-source"
+    (cd "$tmp" && sha256sum -c "$file.sha256") || die "Checksum mismatch: $file"
+    tar -xJf "$tmp/$file" -C "$tmp" "${PREBUILT_SHARE#/}/$part.deps"
+    mapfile -t deps < "$tmp$PREBUILT_SHARE/$part.deps"
+    apt_install "${deps[@]}"
+    sudo tar -xJf "$tmp/$file" -C / --no-same-owner --no-overwrite-dir
+    sudo ldconfig
+    rm -rf "$tmp"
+    ok "Installed $file"
+}
+
 # ------------------------- CHECK -------------------------
 verify() {
     local cmd fail=0 fonts path
     fonts="$(fc-list : family)"
     printf '\n  %sResult%s\n' "$C_BOLD" "$C_RESET"
-    for cmd in Hyprland hyprctl uwsm hypridle hyprlock qs waybar wofi matugen hyprshot swaybg cliphist kitty fastfetch nmcli; do
+    for cmd in "${VERIFY_CMDS[@]}"; do
         if path="$(command -v "$cmd")"; then
             printf '  %s✓%s  %-12s %s%s%s\n' "$C_OK" "$C_RESET" "$cmd" "$C_DIM" "$path" "$C_RESET"
         else
@@ -547,7 +614,7 @@ verify() {
         fi
     done
     if (( ! DOTS_ONLY )); then
-        if grep -q 'FORCE: this Hyprland build' "$BUILD_DIR/Waybar/src/modules/hyprland/backend.cpp" 2>/dev/null; then
+        if grep -q 'FORCE: this Hyprland build' "$BUILD_DIR/Waybar/src/modules/hyprland/backend.cpp" 2>/dev/null || [[ -f "$PREBUILT_SHARE/waybar-patched" ]]; then
             printf '  %s✓%s  %-12s %sbuilt with the Snowflake patches%s\n' "$C_OK" "$C_RESET" "Waybar" "$C_DIM" "$C_RESET"
         else
             printf '  %s✗%s  %-12s %sSnowflake patch not confirmed%s\n' "$C_ERR" "$C_RESET" "Waybar" "$C_ERR" "$C_RESET"
@@ -573,6 +640,20 @@ p_wofi()       { install_wofi; record_component wofi; }
 p_hyprshot()   { install_hyprshot; record_component hyprshot; }
 p_matugen()    { install_matugen; record_component matugen; }
 
+p_prebuilt_hyprland() {
+    install_prebuilt hyprland
+    command -v Hyprland >/dev/null || die "Hyprland is missing from the package"
+    record_component hyprland
+}
+
+p_prebuilt_tools() {
+    local name
+    install_prebuilt tools
+    for name in quickshell waybar wofi hyprshot matugen; do
+        record_component "$name"
+    done
+}
+
 # ------------------------- MAIN -------------------------
 main() {
 while (( $# )); do
@@ -580,6 +661,8 @@ while (( $# )); do
         --theme) THEME="${2:?--theme needs a name}"; shift ;;
         --skip-hyprland) SKIP_HYPRLAND=1 ;;
         --dots-only) DOTS_ONLY=1; SKIP_HYPRLAND=1 ;;
+        --from-source) FROM_SOURCE=1 ;;
+        --session-only) SESSION_ONLY=1; SKIP_HYPRLAND=1 ;;
         --yes) UI_YES=1 ;;
         --verbose | --full-log) UI_VERBOSE=1 ;;
         -h | --help) usage; exit 0 ;;
@@ -591,17 +674,26 @@ done
 mkdir -p "$BUILD_DIR"
 ui_start "$BUILD_DIR/install-$(date +%F-%H%M%S).log"
 
-ui_banner "Snowflake installer" "Simply beautiful · Hyprland rice for Debian 13"
-if (( DOTS_ONLY )); then
+ui_banner "Snowflake installer" "$BANNER_SUBTITLE"
+if (( SESSION_ONLY )); then
+    ui_summary_row "Mode" "login session only (--session-only)"
+elif (( DOTS_ONLY )); then
     ui_summary_row "Mode" "configs, fonts and theme only (--dots-only)"
-elif (( SKIP_HYPRLAND )); then
-    ui_summary_row "Will build" "Quickshell 0.3.0 · Waybar 0.15.0 (patched) · wofi · hyprshot"
-    ui_summary_row "Hyprland" "skipped (--skip-hyprland)"
 else
-    ui_summary_row "Will build" "Hyprland 0.55.3 · Quickshell 0.3.0 · Waybar 0.15.0 (patched) · wofi · hyprshot"
+    if (( FROM_SOURCE )); then
+        ui_summary_row "Mode" "compile from source"
+    else
+        ui_summary_row "Mode" "ready packages, nothing is compiled"
+    fi
+    if (( SKIP_HYPRLAND )); then
+        ui_summary_row "Install" "Quickshell 0.3.0 · Waybar 0.15.0 (patched) · wofi · hyprshot"
+        ui_summary_row "Hyprland" "skipped (--skip-hyprland)"
+    else
+        ui_summary_row "Install" "Hyprland 0.55.3 · Quickshell 0.3.0 · Waybar 0.15.0 (patched) · wofi · hyprshot"
+    fi
 fi
 ui_summary_row "Theme" "$THEME"
-if (( ! DOTS_ONLY )); then
+if (( FROM_SOURCE && ! DOTS_ONLY && ! SESSION_ONLY )); then
     if (( SKIP_HYPRLAND )); then
         ui_summary_row "Time" "about 20–40 minutes, mostly compiling"
     else
@@ -616,21 +708,36 @@ fi
 printf '\n'
 ui_sudo_keepalive
 
+if (( SESSION_ONLY )); then
+    phase_add shown "$PHASE_SESSION_LABEL" ensure_uwsm_session
+    phase_run_all
+    print_finish_hint
+    printf '     %sLog: %s%s\n\n' "$C_DIM" "$LOG" "$C_RESET"
+    exit 0
+fi
+
 phase_add shown "System check" preflight
-phase_add shown "APT sources" ensure_deb_src
+phase_add shown "$PHASE_SOURCES_LABEL" ensure_deb_src
 phase_add quiet "System packages" install_packages
 if (( ! DOTS_ONLY )); then
-    if (( ! SKIP_HYPRLAND )); then
-        phase_add shown "Hyprland 0.55.3 (Debian-Hyprland)" p_hyprland
+    if (( FROM_SOURCE )); then
+        if (( ! SKIP_HYPRLAND )); then
+            phase_add shown "$PHASE_HYPRLAND_LABEL" p_hyprland
+        fi
+        phase_add quiet "Quickshell 0.3.0" p_quickshell
+        phase_add quiet "Waybar 0.15.0 + Snowflake patches" p_waybar
+        phase_add quiet "wofi" p_wofi
+        phase_add quiet "hyprshot" p_hyprshot
+        phase_add quiet "matugen $MATUGEN_VERSION" p_matugen
+    else
+        if (( ! SKIP_HYPRLAND )); then
+            phase_add quiet "Hyprland 0.55.3" p_prebuilt_hyprland
+        fi
+        phase_add quiet "Quickshell, Waybar and tools" p_prebuilt_tools
     fi
-    phase_add quiet "Quickshell 0.3.0" p_quickshell
-    phase_add quiet "Waybar 0.15.0 + Snowflake patches" p_waybar
-    phase_add quiet "wofi" p_wofi
-    phase_add quiet "hyprshot" p_hyprshot
-    phase_add shown "Login session (uwsm)" ensure_uwsm_session
+    phase_add shown "$PHASE_SESSION_LABEL" ensure_uwsm_session
     phase_add quiet "hyprlock" use_apt_hyprlock
 fi
-phase_add quiet "matugen $MATUGEN_VERSION" p_matugen
 phase_add quiet "Nerd Fonts" install_fonts
 phase_add quiet "GTK, icons and cursor" install_themes
 phase_add shown "Snowflake configs" deploy_dots
@@ -641,13 +748,31 @@ phase_run_all
 
 if verify; then
     printf '\n  %s%s❄  Snowflake is installed%s  %sin %s%s\n' "$C_BOLD" "$C_ICE" "$C_RESET" "$C_DIM" "$(ui_total_time)" "$C_RESET"
-    printf '     Reboot, then on the login screen pick %sHyprland (uwsm-managed)%s.\n' "$C_BOLD" "$C_RESET"
+    print_finish_hint
 else
     printf '\n  %s%s!  Snowflake is installed with warnings%s  %sin %s%s\n' "$C_BOLD" "$C_WARN" "$C_RESET" "$C_DIM" "$(ui_total_time)" "$C_RESET"
     printf '     See the list above.\n'
 fi
 printf '     %sLog: %s%s\n\n' "$C_DIM" "$LOG" "$C_RESET"
 }
+
+detect_distro() {
+    local id="" like=""
+    if [[ -r /etc/os-release ]]; then
+        id="$(. /etc/os-release; printf '%s' "${ID:-}")"
+        like="$(. /etc/os-release; printf '%s' "${ID_LIKE:-}")"
+    fi
+    case "${SNOWFLAKE_DISTRO:-$id}" in
+        void | voidlinux) DISTRO=void ;;
+        arch) DISTRO=arch ;;
+        debian) DISTRO=debian ;;
+        *) if [[ " $like " == *" arch "* ]]; then DISTRO=arch; else DISTRO=debian; fi ;;
+    esac
+}
+detect_distro
+if [[ "$DISTRO" != debian ]]; then
+    source "$REPO_DIR/installer/$DISTRO.sh"
+fi
 
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
     main "$@"
