@@ -12,8 +12,10 @@ import "modules/osd"
 import "modules/pet"
 import "modules/player"
 import "modules/powermenu"
+import "modules/snow"
 import "modules/sysinfo"
 import "modules/wifi"
+import "modules/welcome"
 
 ShellRoot {
     id: shellRoot
@@ -52,11 +54,20 @@ ShellRoot {
         audioModule: audioPanel
     }
 
-    PowerMenu {}
+    PowerMenu {
+        id: powerMenu
+    }
+
+    SnowModule {
+        panels: [audioPanel, batteryPanel, bluetoothPanel, clipboardPanel, hubModule, macroPanel,
+            petModule, playerPanel, powerMenu, systemInfo, wifiPanel]
+    }
 
     SystemInfo {
         id: systemInfo
     }
+
+    WelcomeModule {}
 
     WifiPanel {
         id: wifiPanel
