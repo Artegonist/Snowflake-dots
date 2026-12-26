@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell.Io
+import "../../services"
 
 ColumnLayout {
     id: root
@@ -38,8 +39,8 @@ ColumnLayout {
     function formatHM(totalSeconds) {
         const h = Math.floor(totalSeconds / 3600)
         const m = Math.floor((totalSeconds % 3600) / 60)
-        if (h > 0) return h + "ч " + m + "м"
-        return m + "м"
+        if (h > 0) return h + I18n.tr("ч ") + m + I18n.tr("м")
+        return m + I18n.tr("м")
     }
 
     function pad2(n) { return n < 10 ? "0" + n : "" + n }
@@ -55,8 +56,8 @@ ColumnLayout {
         return t.getFullYear() + "-" + String(t.getMonth() + 1).padStart(2, "0") + "-" + String(t.getDate()).padStart(2, "0")
     }
 
-    readonly property var monthsShort: ["янв", "фев", "мар", "апр", "мая", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"]
-    readonly property var dayNames: ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"]
+    readonly property var monthsShort: [I18n.tr("янв"), I18n.tr("фев"), I18n.tr("мар"), I18n.tr("апр"), I18n.tr("мая|s"), I18n.tr("июн"), I18n.tr("июл"), I18n.tr("авг"), I18n.tr("сен"), I18n.tr("окт"), I18n.tr("ноя"), I18n.tr("дек")]
+    readonly property var dayNames: [I18n.tr("Вс"), I18n.tr("Пн"), I18n.tr("Вт"), I18n.tr("Ср"), I18n.tr("Чт"), I18n.tr("Пт"), I18n.tr("Сб")]
 
     readonly property var allAppsSorted: {
         const entries = Object.entries(root.todayApps)
@@ -107,9 +108,9 @@ ColumnLayout {
         const t = new Date()
         const hm = root.pad2(d.getHours()) + ":" + root.pad2(d.getMinutes())
         const day0 = new Date(t.getFullYear(), t.getMonth(), t.getDate()).getTime()
-        if (d.getTime() >= day0) return "сегодня в " + hm
-        if (d.getTime() >= day0 - 86400000) return "вчера в " + hm
-        return d.getDate() + " " + root.monthsShort[d.getMonth()] + " в " + hm
+        if (d.getTime() >= day0) return I18n.tr("сегодня в ") + hm
+        if (d.getTime() >= day0 - 86400000) return I18n.tr("вчера в ") + hm
+        return d.getDate() + " " + root.monthsShort[d.getMonth()] + I18n.tr(" в ") + hm
     }
 
     // ------------------------- BOOT HISTORY -------------------------
@@ -362,7 +363,7 @@ ColumnLayout {
         Text {
             Layout.fillWidth: true
             horizontalAlignment: Text.AlignHCenter
-            text: root.bootText !== "—" ? "Аптайм системы · включён " + root.bootText : "аптайм системы"
+            text: root.bootText !== "—" ? I18n.tr("Аптайм системы · включён ") + root.bootText : I18n.tr("аптайм системы")
             color: root.hub.textDim
             font.pixelSize: 13
             elide: Text.ElideRight
@@ -374,9 +375,9 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: 10
 
-        StatTile { hub: root.hub; value: root.weeklyAvgText; label: "в среднем за день" }
-        StatTile { hub: root.hub; value: String(root.bootsWeek); label: "загрузок за неделю" }
-        StatTile { hub: root.hub; value: root.formatHM(root.focusTotal); label: "в фокусе сегодня" }
+        StatTile { hub: root.hub; value: root.weeklyAvgText; label: I18n.tr("в среднем за день") }
+        StatTile { hub: root.hub; value: String(root.bootsWeek); label: I18n.tr("загрузок за неделю") }
+        StatTile { hub: root.hub; value: root.formatHM(root.focusTotal); label: I18n.tr("в фокусе сегодня") }
     }
 
     // ------------------------- WEEK CHART -------------------------
@@ -390,7 +391,7 @@ ColumnLayout {
             Layout.fillWidth: true
 
             Text {
-                text: "За неделю"
+                text: I18n.tr("За неделю")
                 color: root.hub.textDim
                 font.pixelSize: 13
                 font.bold: true
@@ -400,7 +401,7 @@ ColumnLayout {
 
             Text {
                 readonly property var d: root.weekHover >= 0 ? root.weekDays[root.weekHover] : null
-                text: d ? d.title + " · " + root.formatHM(d.secs) : "всего " + root.formatHM(root.weekTotal)
+                text: d ? d.title + " · " + root.formatHM(d.secs) : I18n.tr("всего ") + root.formatHM(root.weekTotal)
                 color: d ? root.hub.textMain : root.hub.textDim
                 font.pixelSize: 12
             }
@@ -486,7 +487,7 @@ ColumnLayout {
                         Text {
                             Layout.fillWidth: true
                             horizontalAlignment: Text.AlignHCenter
-                            text: dayCol.d.today ? "сег" : dayCol.d.label
+                            text: dayCol.d.today ? I18n.tr("сег") : dayCol.d.label
                             color: dayCol.d.today ? root.hub.textMain : root.hub.textDim
                             font.pixelSize: 12
                             font.bold: dayCol.d.today
@@ -507,7 +508,7 @@ ColumnLayout {
             Layout.fillWidth: true
 
             Text {
-                text: "Сегодня по часам"
+                text: I18n.tr("Сегодня по часам")
                 color: root.hub.textDim
                 font.pixelSize: 13
                 font.bold: true
@@ -519,8 +520,8 @@ ColumnLayout {
                 text: root.hourHover >= 0
                     ? root.pad2(root.hourHover) + ":00–" + root.pad2((root.hourHover + 1) % 24) + ":00 · "
                       + root.formatHM(root.todayHours[root.hourHover] || 0)
-                    : root.peakHour >= 0 ? "пик — " + root.pad2(root.peakHour) + ":00"
-                    : "копится каждые " + root.sampleSeconds + " с"
+                    : root.peakHour >= 0 ? I18n.tr("пик — ") + root.pad2(root.peakHour) + ":00"
+                    : ""
                 color: root.hourHover >= 0 ? root.hub.textMain : root.hub.textDim
                 font.pixelSize: 12
             }
