@@ -6,6 +6,7 @@ import "modules/audio"
 import "modules/battery"
 import "modules/bluetooth"
 import "modules/clipboard"
+import "modules/gesture"
 import "modules/hub"
 import "modules/macrobar"
 import "modules/osd"
@@ -68,6 +69,8 @@ ShellRoot {
     }
 
     WelcomeModule {}
+
+    GestureModule {}
 
     WifiPanel {
         id: wifiPanel

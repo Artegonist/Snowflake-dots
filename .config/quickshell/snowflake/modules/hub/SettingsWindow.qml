@@ -1358,9 +1358,56 @@ Item {
                             }
                         }
 
+                        Card {
+                            hub: win.hub
+                            title: I18n.tr("Жесты камерой")
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Layout.bottomMargin: 4
+                                spacing: 12
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 2
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: I18n.tr("Управление жестами")
+                                        color: win.hub.textMain
+                                        font.pixelSize: 14
+                                    }
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        visible: Gestures.enabled || Gestures.status !== ""
+                                        text: Gestures.label
+                                        color: win.hub.textDim
+                                        font.pixelSize: 12
+                                    }
+                                }
+
+                                Toggle {
+                                    hub: win.hub
+                                    checked: Gestures.enabled
+                                    onToggled: function(value) { Gestures.setEnabled(value) }
+                                }
+                            }
+
+                            Text {
+                                Layout.fillWidth: true
+                                Layout.bottomMargin: 4
+                                text: I18n.tr("👍 👎 громкость · ✊ без звука · ✌ пауза · ☝ хаб · 🤏 курсор и клики · взмах ладонью — рабочие столы")
+                                color: win.hub.textDim
+                                font.pixelSize: 12
+                                wrapMode: Text.WordWrap
+                            }
+                        }
+
                     }
                 }
 
+                // ------------------------- WALLPAPER THEME -------------------------
                 // ------------------------- WALLPAPER THEME -------------------------
                 Page {
                     anchors.fill: parent
