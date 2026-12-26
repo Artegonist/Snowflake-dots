@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import "../../services"
 
 ColumnLayout {
     id: root
@@ -110,7 +111,7 @@ ColumnLayout {
                 Text {
                     Layout.alignment: Qt.AlignBottom
                     Layout.bottomMargin: 4
-                    text: "в фокусе сегодня"
+                    text: I18n.tr("в фокусе сегодня")
                     color: root.hub.textDim
                     font.pixelSize: 13
                 }
@@ -226,8 +227,8 @@ ColumnLayout {
 
             width: list.width
             height: 54
-            radius: 10
-            color: rowHover.hovered ? Qt.lighter(root.hub.bgTrack, 1.18) : root.hub.bgTrack
+            radius: 6
+            color: rowHover.hovered ? Qt.lighter(root.hub.bgTrack, 1.25) : root.hub.bgTrack
             opacity: appRow.appear
             scale: rowTap.pressed ? 0.98 : 1.0
             transform: Translate { x: (1 - appRow.appear) * 18 }
@@ -339,7 +340,7 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.topMargin: 8
         visible: root.sorted.length === 0
-        text: "Пока нет данных — время копится каждые " + root.usage.sampleSeconds + " с"
+        text: I18n.tr("Пока нет данных")
         color: root.hub.textDim
         font.pixelSize: 13
         horizontalAlignment: Text.AlignHCenter
