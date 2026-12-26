@@ -463,7 +463,7 @@ PanelWindow {
 
         radius: 6
         color: tile.trackColor
-        border.width: 3
+        border.width: 2
         border.color: tile.toneDim
 
         Canvas {
@@ -818,8 +818,8 @@ PanelWindow {
                         waveActive: root.expanded
                         fraction: root.cpuTemp > 0 ? root.cpuTemp / 100 : -1
                         critical: root.cpuTemp >= root.warnTemp
-                        valueText: root.cpuTemp > 0 ? root.cpuTemp + "°C" : "н/д"
-                        labelText: "Темп. CPU"
+                        valueText: root.cpuTemp > 0 ? root.cpuTemp + "°C" : I18n.tr("н/д")
+                        labelText: I18n.tr("Темп. CPU")
                         reveal: root.expanded
                         revealDelay: 120
                     }
@@ -892,7 +892,7 @@ PanelWindow {
                         waveActive: root.expanded && root.gpuFactor > 0
                         fraction: root.gpuUsage
                         critical: root.gpuUsage >= root.warnFraction
-                        valueText: root.gpuUsage >= 0 ? Math.round(root.gpuUsage * 100) + "%" : "н/д"
+                        valueText: root.gpuUsage >= 0 ? Math.round(root.gpuUsage * 100) + "%" : I18n.tr("н/д")
                         labelText: "GPU"
                         reveal: root.expanded
                         revealDelay: 300
@@ -919,7 +919,7 @@ PanelWindow {
                 }
 
                 Text {
-                    text: "Топ программ"
+                    text: I18n.tr("Топ программ")
                     color: root.textDim
                     font.pixelSize: 13
                 }
@@ -954,7 +954,7 @@ PanelWindow {
 
                     Text {
                         visible: root.topProcesses.length === 0
-                        text: "нет данных"
+                        text: I18n.tr("нет данных")
                         color: root.textDim
                         font.pixelSize: 13
                     }
@@ -994,7 +994,7 @@ PanelWindow {
                         }
 
                         Text {
-                            text: "Открыть btop"
+                            text: I18n.tr("Открыть btop")
                             color: root.textMain
                             font.pixelSize: 13
                             font.bold: true
