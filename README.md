@@ -33,6 +33,16 @@ Snowflake is my daily-driver Hyprland rice: simple enough to be practical, polis
 
 Multiple themes and wallpapers are included, so you can choose the vibe that fits you.
 
+## Features
+- **Hub:** themes, wallpapers and settings in one place, opened by clicking the clock.
+- **Interface scale** sliders.
+- **Languages:** English, Russian, Ukrainian, Polish and Danish.
+- **Weather effects:** snow, rain, autumn leaves and sakura petals over the wallpaper, terminal and widgets, with optional sounds.
+- **Clipboard history** with previews and hotkeys.
+- **Macro panel**, configured from the Hub.
+- **Welcome screen** with the main shortcuts.
+- **Camera gestures** (experimental): volume, playback, workspaces and the cursor.
+
 ## Components
 - **WM:** Hyprland 0.55.3
 - **Top bar:** Waybar 0.15.0 (a custom build with an essential fix made by me, details coming in the project wiki)
@@ -88,7 +98,12 @@ To start with a different theme than the default `bloodsnow`, pass its name from
 bash install.sh --theme arctic
 ```
 
-Nothing is compiled on your computer: ready packages are downloaded from [GitHub Releases](https://github.com/Artegonist/Snowflake-dots/releases). This works on the `main` and `release-candidate` branches; other branches compile from source. To compile everything yourself on any branch, add `--from-source`.
+On Debian nothing is compiled on your computer: ready packages are downloaded from [GitHub Releases](https://github.com/Artegonist/Snowflake-dots/releases). This works on the `main` and `release-candidate` branches; other branches compile from source. To compile everything yourself on any branch, add `--from-source`. Arch and Void always compile.
+
+To see what the installer looks like without changing anything:
+```bash
+bash install.sh --dry-run
+```
 
 ### 4. Answer the Debian-Hyprland prompts (only when compiling)
 Hyprland is built through [Debian-Hyprland](https://github.com/LinuxBeginnings/Debian-Hyprland), which opens its own dialogs:
@@ -109,6 +124,12 @@ Reboot. On the login screen click your user, then the gear icon in the bottom ri
 | `Super + Q` | Terminal |
 | `Super + W` | App launcher |
 | `Super + C` | Close window |
+| `Super + V` | Clipboard history |
+| `Super + M` | Macro panel |
+| `Super + X` | Wi-Fi |
+| `Super + B` | Bluetooth |
+| `Super + F1` | Welcome screen |
+| `Super + G` | Camera gestures on/off |
 | Click the clock | Hub: themes, wallpapers, settings |
 
 > [!NOTE]
@@ -119,6 +140,24 @@ Reboot. On the login screen click your user, then the gear icon in the bottom ri
 > ```
 > **Virtual machines:** enable 3D acceleration, otherwise Hyprland will not start.
 
+## Camera gestures (optional)
+You need a webcam. Run this once, it downloads MediaPipe and the gesture model:
+```bash
+bash ~/.config/quickshell/snowflake/modules/gesture/setup.sh
+```
+Then press `Super + G`, or turn gestures on in Hub → Settings → Effects. Good light helps a lot.
+
+| Gesture | Action |
+| --- | --- |
+| Thumb up / down | Volume |
+| Fist | Mute |
+| Victory sign | Play / pause |
+| Index finger up | Hub |
+| Open palm swipe | Switch workspace |
+| Pinch thumb and index | Move the cursor |
+| Tap thumb and middle | Left click (hold to drag a window) |
+| Tap thumb and ring | Right click |
+
 ## Updating
 ```bash
 cd ~/Snowflake-dots
@@ -127,11 +166,13 @@ bash update.sh
 - `bash update.sh` keeps your own changes (binds, settings) and merges the new version in. If both touched the same lines, your file stays and the new one is saved next to it as `*.snowflake-new`.
 - `bash update.sh --reset` brings all configs back to the Snowflake defaults. Old files go to `~/.snowflake-backup`.
 - `bash update.sh --check` only shows what would change.
+- `bash update.sh --dry-run` walks through the whole updater without writing anything.
 - On Arch and Void `update.sh` offers to update the whole system first and recompiles anything that stopped working after it.
 
 ## Branches
 - **`main`** — stable version. Use this one.
-- **`dev`** — experimental playground. Things may be broken, half-finished or rewritten at any moment. Don't rely on it.
+- **`release-candidate`** — the next release, being tested.
+- **`dev2`** — experimental playground. Things may be broken, half-finished or rewritten at any moment. Don't rely on it.
 
 ## Troubleshooting
 If the installer stops with an error, [open an issue](https://github.com/Artegonist/Snowflake-dots/issues) and attach the log from `~/.cache/snowflake-build/install-*.log` (the path is printed on the last line). If Hyprland is already built and something failed later, continue with:
@@ -147,8 +188,7 @@ bash install.sh --skip-hyprland
 - Improving the install and update scripts.
 - An uninstall script.
 - A project wiki.
-- Support for more languages (English first).
-- Support for more distros (Void and Arch will most likely come first).
+- Testing Arch and Void until they are no longer experimental.
 
 ## License
 Snowflake is licensed under the [GNU GPL v3.0](LICENSE). Wallpapers are not covered by this license, see the disclaimer above.
