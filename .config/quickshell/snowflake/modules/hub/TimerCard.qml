@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell.Io
+import "../../services"
 
 ColumnLayout {
     id: root
@@ -18,13 +19,13 @@ ColumnLayout {
     property string mode: "timer"
 
     readonly property bool isStopwatch: root.mode === "stopwatch"
-    readonly property string title: root.isStopwatch ? "Секундомер" : "Таймер"
+    readonly property string title: root.isStopwatch ? I18n.tr("Секундомер") : I18n.tr("Таймер")
     readonly property bool running: root.isStopwatch ? root.swRunning : root.isRunning
     readonly property string statusText: root.isStopwatch
-        ? (root.swRunning ? "идёт" : root.swElapsed > 0 ? "пауза" : "")
-        : (root.isRunning ? "идёт"
-           : root.finished ? "готово"
-           : root.remainingSeconds < root.totalSeconds ? "пауза" : "")
+        ? (root.swRunning ? I18n.tr("идёт") : root.swElapsed > 0 ? I18n.tr("пауза") : "")
+        : (root.isRunning ? I18n.tr("идёт")
+           : root.finished ? I18n.tr("готово")
+           : root.remainingSeconds < root.totalSeconds ? I18n.tr("пауза") : "")
 
     JsonFile {
         id: settingsFile
@@ -64,17 +65,17 @@ ColumnLayout {
 
     function addPreset(seconds) {
         const n = Math.round(Number(seconds))
-        if (!(n >= 1)) return "Задайте время больше нуля"
-        if (n > root.maxSeconds) return "Не больше 99 часов"
-        if (root.presets.indexOf(n) >= 0) return "Такой пресет уже есть"
-        if (root.presets.length >= root.maxPresets) return "Не больше " + root.maxPresets + " пресетов"
+        if (!(n >= 1)) return I18n.tr("Задайте время больше нуля")
+        if (n > root.maxSeconds) return I18n.tr("Не больше 99 часов")
+        if (root.presets.indexOf(n) >= 0) return I18n.tr("Такой пресет уже есть")
+        if (root.presets.length >= root.maxPresets) return I18n.tr("Не больше ") + root.maxPresets + I18n.tr(" пресетов")
         root.presets = root.cleanPresets(root.presets.concat([n]))
         root.saveSettings()
         return ""
     }
 
     function removePreset(index) {
-        if (root.presets.length <= 1) return "Нужен хотя бы один пресет"
+        if (root.presets.length <= 1) return I18n.tr("Нужен хотя бы один пресет")
         const list = root.presets.slice()
         list.splice(index, 1)
         root.presets = list
@@ -101,9 +102,9 @@ ColumnLayout {
         const m = Math.floor((sec % 3600) / 60)
         const s = sec % 60
         const parts = []
-        if (h > 0) parts.push(h + (full ? " ч" : "ч"))
-        if (m > 0) parts.push(m + (full ? " мин" : "м"))
-        if (s > 0) parts.push(s + (full ? " сек" : "с"))
+        if (h > 0) parts.push(h + (full ? I18n.tr(" ч") : I18n.tr("ч")))
+        if (m > 0) parts.push(m + (full ? I18n.tr(" мин") : I18n.tr("м")))
+        if (s > 0) parts.push(s + (full ? I18n.tr(" сек") : I18n.tr("с")))
         if (!full && parts.length > 2) return root.formatDuration(sec)
         return parts.join(" ")
     }
@@ -204,7 +205,7 @@ ColumnLayout {
     Process {
         id: notifyProc
         command: ["sh", "-c",
-            "command -v notify-send >/dev/null 2>&1 && notify-send -a Hub -i alarm-symbolic \"Таймер\" \"Время вышло · $1\"",
+            "command -v notify-send >/dev/null 2>&1 && notify-send -a Hub -i alarm-symbolic \"" + I18n.tr("Таймер") + "\" \"" + I18n.tr("Время вышло · ") + "$1\"",
             "sh", root.formatDuration(root.totalSeconds)]
     }
 
@@ -268,7 +269,7 @@ ColumnLayout {
         Layout.alignment: Qt.AlignHCenter
         implicitWidth: 236
         implicitHeight: 28
-        radius: 14
+        radius: 6
         color: root.hub.bgTrack
 
         Rectangle {
@@ -276,7 +277,7 @@ ColumnLayout {
             y: 3
             width: (modeSwitch.width - 6) / 2
             height: modeSwitch.height - 6
-            radius: height / 2
+            radius: height / 6
             color: root.hub.accentPrimary
 
             Behavior on x { Anim {} }
@@ -287,7 +288,7 @@ ColumnLayout {
             y: 3
 
             Repeater {
-                model: [{ id: "timer", title: "Таймер" }, { id: "stopwatch", title: "Секундомер" }]
+                model: [{ id: "timer", title: I18n.tr("Таймер") }, { id: "stopwatch", title: I18n.tr("Секундомер") }]
 
                 delegate: Item {
                     id: modeTab
@@ -391,7 +392,7 @@ ColumnLayout {
     // ------------------------- PRESETS / EDITOR / LAPS -------------------------
     Item {
         Layout.fillWidth: true
-        implicitHeight: 32
+        implicitHeight: 34
 
         RowLayout {
             anchors.fill: parent
@@ -408,13 +409,13 @@ ColumnLayout {
 
                     Layout.fillWidth: true
                     Layout.preferredWidth: 1
-                    implicitHeight: 32
-                    radius: 16
+                    implicitHeight: 34
+                    radius: 6
                     color: presetBtn.isActive ? root.hub.accentPrimary
                          : presetArea.containsMouse ? root.hub.accentSecondary : root.hub.bgTrack
                     scale: presetArea.pressed ? 0.93 : 1.0
 
-                    Behavior on color { ColorAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                    Behavior on color { ColorAnimation { duration: 180; easing.type: Easing.OutCubic } }
                     Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutBack } }
 
                     Text {
@@ -439,13 +440,13 @@ ColumnLayout {
                 id: customBtn
                 Layout.fillWidth: true
                 Layout.preferredWidth: 1.3
-                implicitHeight: 32
-                radius: 16
+                implicitHeight: 34
+                radius: 6
                 color: root.isCustom ? root.hub.accentPrimary
                      : customArea.containsMouse ? root.hub.accentSecondary : root.hub.bgTrack
                 scale: customArea.pressed ? 0.93 : 1.0
 
-                Behavior on color { ColorAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                Behavior on color { ColorAnimation { duration: 180; easing.type: Easing.OutCubic } }
                 Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutBack } }
 
                 Row {
@@ -462,7 +463,7 @@ ColumnLayout {
 
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: root.isCustom ? root.formatDuration(root.totalSeconds) : "Своё"
+                        text: root.isCustom ? root.formatDuration(root.totalSeconds) : I18n.tr("Своё")
                         color: root.isCustom ? root.hub.bgPanel : root.hub.textMain
                         font.pixelSize: 13
                         font.bold: root.isCustom
@@ -491,7 +492,7 @@ ColumnLayout {
                 hub: root.hub
                 implicitWidth: 48
                 centered: true
-                placeholder: "ч"
+                placeholder: I18n.tr("ч")
                 maximumLength: 2
                 validator: IntValidator { bottom: 0; top: 99 }
                 onAccepted: root.applyEditor()
@@ -509,7 +510,7 @@ ColumnLayout {
                 hub: root.hub
                 implicitWidth: 48
                 centered: true
-                placeholder: "мин"
+                placeholder: I18n.tr("мин")
                 maximumLength: 2
                 validator: IntValidator { bottom: 0; top: 59 }
                 onAccepted: root.applyEditor()
@@ -527,7 +528,7 @@ ColumnLayout {
                 hub: root.hub
                 implicitWidth: 48
                 centered: true
-                placeholder: "сек"
+                placeholder: I18n.tr("сек")
                 maximumLength: 2
                 validator: IntValidator { bottom: 0; top: 59 }
                 onAccepted: root.applyEditor()
@@ -536,14 +537,14 @@ ColumnLayout {
             HubButton {
                 hub: root.hub
                 icon: "󰄬"
-                text: "Задать"
+                text: I18n.tr("Задать")
                 onClicked: root.applyEditor()
             }
 
             HubButton {
                 hub: root.hub
                 outline: true
-                text: "Отмена"
+                text: I18n.tr("Отмена")
                 onClicked: root.editing = false
             }
 
@@ -566,7 +567,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                     Layout.preferredWidth: 1
                     implicitHeight: 32
-                    radius: 16
+                    radius: 6
                     color: lapChip.index === 0 ? Qt.lighter(root.hub.bgTrack, 1.15) : root.hub.bgTrack
 
                     Row {
@@ -599,15 +600,6 @@ ColumnLayout {
                     }
                 }
             }
-
-            Text {
-                Layout.fillWidth: true
-                visible: root.laps.length === 0
-                horizontalAlignment: Text.AlignHCenter
-                text: root.swRunning ? "«Круг» — отметить отрезок" : "Круги появятся здесь"
-                color: root.hub.textDim
-                font.pixelSize: 12
-            }
         }
     }
 
@@ -621,21 +613,19 @@ ColumnLayout {
 
         Layout.fillWidth: true
         Layout.preferredWidth: 1
-        implicitHeight: 36
-        radius: 10
-        color: ctrl.primary
-               ? (ctrlArea.pressed ? Qt.darker(ctrl.hub.accentPrimary, 1.2)
-                  : ctrlArea.containsMouse ? ctrl.hub.accentSecondary : ctrl.hub.accentPrimary)
-               : (ctrlArea.containsMouse ? Qt.lighter(ctrl.hub.bgTrack, 1.25) : ctrl.hub.bgTrack)
-        scale: ctrlArea.pressed ? 0.96 : 1.0
+        implicitHeight: 34
+        radius: 6
+        color: ctrlArea.containsMouse ? ctrl.hub.accentSecondary
+             : ctrl.primary ? ctrl.hub.accentPrimary : ctrl.hub.bgTrack
+        scale: ctrlArea.pressed ? 0.93 : 1.0
 
-        Behavior on color { ColorAnimation { duration: 120 } }
-        Behavior on scale { NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
+        Behavior on color { ColorAnimation { duration: 180; easing.type: Easing.OutCubic } }
+        Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutBack } }
 
         Text {
             anchors.centerIn: parent
             text: ctrl.label
-            color: ctrl.primary ? ctrl.hub.bgPanel : ctrl.hub.textMain
+            color: ctrl.primary && !ctrlArea.containsMouse ? ctrl.hub.bgPanel : ctrl.hub.textMain
             font.pixelSize: 14
             font.bold: true
         }
@@ -656,13 +646,13 @@ ColumnLayout {
         CtrlButton {
             hub: root.hub
             primary: true
-            label: (root.isStopwatch ? root.swRunning : root.isRunning) ? "Пауза" : "Старт"
+            label: (root.isStopwatch ? root.swRunning : root.isRunning) ? I18n.tr("Пауза") : I18n.tr("Старт")
             onClicked: root.isStopwatch ? root.swToggle() : root.toggleRun()
         }
 
         CtrlButton {
             hub: root.hub
-            label: root.isStopwatch && root.swRunning ? "Круг" : "Сброс"
+            label: root.isStopwatch && root.swRunning ? I18n.tr("Круг") : I18n.tr("Сброс")
             onClicked: {
                 if (!root.isStopwatch) root.reset()
                 else if (root.swRunning) root.swLap()
