@@ -41,6 +41,7 @@ Multiple themes and wallpapers are included, so you can choose the vibe that fit
 
 ## Requirements
 - **Debian 13 (Trixie)**
+- **Arch Linux** or **Void Linux (glibc)** — experimental: `install.sh` detects the system and compiles everything, including Hyprland 0.55.3 (1–2 hours, about 10 GB free). On Void start the desktop from a text console with `snowflake-session`.
 - **A user in the sudo group**
 - **A monitor of at least 1920×1080**
 - **About 10 GB of free disk space and an internet connection**
@@ -87,7 +88,9 @@ To start with a different theme than the default `bloodsnow`, pass its name from
 bash install.sh --theme arctic
 ```
 
-### 4. Answer the Debian-Hyprland prompts
+Nothing is compiled on your computer: ready packages are downloaded from [GitHub Releases](https://github.com/Artegonist/Snowflake-dots/releases). This works on the `main` and `release-candidate` branches; other branches compile from source. To compile everything yourself on any branch, add `--from-source`.
+
+### 4. Answer the Debian-Hyprland prompts (only when compiling)
 Hyprland is built through [Debian-Hyprland](https://github.com/LinuxBeginnings/Debian-Hyprland), which opens its own dialogs:
 - **Add deb-src?** → `y`
 - **Continue with the installation?** → `y`
@@ -96,7 +99,7 @@ Hyprland is built through [Debian-Hyprland](https://github.com/LinuxBeginnings/D
 - **KooL Hyprland Dot Files** → `Continue` (Snowflake brings its own configs)
 - **Reboot now?** at the end → `n`, the Snowflake part is not finished yet
 
-The whole installation takes 1–2 hours, mostly compiling. It ends with **Snowflake is installed**.
+Compiling takes 1–2 hours. Either way the installation ends with **Snowflake is installed**.
 
 ### 5. Log in
 Reboot. On the login screen click your user, then the gear icon in the bottom right corner, and choose **Hyprland (uwsm-managed)**.
@@ -124,6 +127,7 @@ bash update.sh
 - `bash update.sh` keeps your own changes (binds, settings) and merges the new version in. If both touched the same lines, your file stays and the new one is saved next to it as `*.snowflake-new`.
 - `bash update.sh --reset` brings all configs back to the Snowflake defaults. Old files go to `~/.snowflake-backup`.
 - `bash update.sh --check` only shows what would change.
+- On Arch and Void `update.sh` offers to update the whole system first and recompiles anything that stopped working after it.
 
 ## Branches
 - **`main`** — stable version. Use this one.
