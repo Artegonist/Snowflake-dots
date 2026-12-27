@@ -187,5 +187,10 @@ bash install.sh --skip-hyprland
 - A project wiki.
 - Testing Arch and Void until they are no longer experimental.
 
+## Special "thank you" to:
+- Ilyamiro for inspiring me on doing my own shell
+- My testers who tested v1 and v2
+- BuSD777 for helping with UI scaling and Void support
+
 ## License
 Snowflake is licensed under the [GNU GPL v3.0](LICENSE). Wallpapers are not covered by this license, see the disclaimer above.
