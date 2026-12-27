@@ -9,7 +9,7 @@ done
 
 CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/hypr"
 CURRENT="$CACHE_DIR/wallpaper"
-DEFAULT="${XDG_DATA_HOME:-$HOME/.local/share}/snowflake/wallpapers/snow_red_1920x1200_esrgan.jpg"
+DEFAULT="${XDG_DATA_HOME:-$HOME/.local/share}/snowflake/wallpapers/red_snow.jpg"
 
 mkdir -p "$CACHE_DIR" || exit 1
 
