@@ -244,6 +244,12 @@ use_apt_hyprlock() {
 # ------------------------- SESSION -------------------------
 ensure_uwsm_session() {
     step "Hyprland session through uwsm"
+    if [[ "$DISTRO" == debian ]] && ! command -v uwsm >/dev/null && ! apt-cache show uwsm >/dev/null 2>&1; then
+        echo "deb http://deb.debian.org/debian trixie-backports main contrib non-free non-free-firmware" \
+            | sudo tee /etc/apt/sources.list.d/99-debian-trixie-backports.list >/dev/null
+        sudo apt-get update || warn "apt update reported errors"
+        ok "Enabled trixie-backports, uwsm comes from there"
+    fi
     command -v uwsm >/dev/null || apt_install uwsm
     command -v uwsm >/dev/null || die "uwsm is not installed"
     local f src=""

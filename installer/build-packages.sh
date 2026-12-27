@@ -13,6 +13,7 @@ fi
 OUT="${1:?usage: build-packages.sh OUTPUT_DIR | id}"
 mkdir -p "$OUT" "$BUILD_DIR"
 OUT="$(cd "$OUT" && pwd)"
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-$(mktemp -d)}"
 WORK="$(mktemp -d)"
 ARCH="$(dpkg --print-architecture)"
 
