@@ -23,7 +23,7 @@
 > This project was configured and tuned by me. AI was used for routine tasks and bug hunting, while the configuration and testing were mostly done by me, including real-life daily use on Debian 13 (Trixie).
 
 > [!NOTE]
-> The project is in active beta. It has a few major bugs that may or may not appear on your machine. I don't recommend installing it on a monitor smaller than 1920×1080.
+> Snowflake 2.0 is out. Thanks all beta-testers for testing.
 
 ## About
 Snowflake is my daily-driver Hyprland rice: simple enough to be practical, polished enough to look good. Everything here is something I actually use, not a showcase setup that falls apart in real life.
