@@ -830,6 +830,8 @@ var table = {
     "Заряд и режим питания": ["Charge and power mode", "Poziom i tryb zasilania", "Заряд і режим живлення", "Opladning og strømtilstand"],
     "настройки в хабе": ["hub settings", "ustawienia huba", "налаштування хаба", "indstillinger i hubben"],
     "Снег, дождь, листья и сакура со звуком": ["Snow, rain, leaves and sakura with sound", "Śnieg, deszcz, liście i sakura z dźwiękiem", "Сніг, дощ, листя й сакура зі звуком", "Sne, regn, blade og sakura med lyd"],
+    "Всё готово": ["All set", "Wszystko gotowe", "Усе готово", "Alt er klar"],
+    "Зажми и держи": ["Press and hold", "Naciśnij i przytrzymaj", "Затисни й тримай", "Hold inde"],
     "Жесты камерой": ["Camera gestures", "Gesty z kamery", "Жести камерою", "Kamerabevægelser"],
     "Управление жестами": ["Gesture control", "Sterowanie gestami", "Керування жестами", "Bevægelsesstyring"],
     "👍 👎 громкость · ✊ без звука · ✌ пауза · ☝ хаб · 🤏 курсор и клики · взмах ладонью — рабочие столы": ["👍 👎 volume · ✊ mute · ✌ pause · ☝ hub · 🤏 cursor and clicks · palm swipe — workspaces", "👍 👎 głośność · ✊ wyciszenie · ✌ pauza · ☝ hub · 🤏 kursor i kliki · machnięcie dłonią — pulpity", "👍 👎 гучність · ✊ без звуку · ✌ пауза · ☝ хаб · 🤏 курсор і кліки · помах долонею — робочі столи", "👍 👎 lydstyrke · ✊ lydløs · ✌ pause · ☝ hub · 🤏 cursor · stryg med håndfladen — skriveborde"],

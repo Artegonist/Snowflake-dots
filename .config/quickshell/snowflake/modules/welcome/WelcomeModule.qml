@@ -26,7 +26,8 @@ Scope {
         I18n.tr("Добро пожаловать"),
         I18n.tr("Приложения и система"),
         I18n.tr("Окна и рабочие столы"),
-        I18n.tr("Панели и хаб")
+        I18n.tr("Панели и хаб"),
+        I18n.tr("Всё готово")
     ]
     readonly property int lastPage: pageTitles.length - 1
 
@@ -528,6 +529,67 @@ Scope {
             property real contentIn: 0
             property bool contentReady: false
 
+            property real charge: 0
+            property real launch: 0
+            property real phase: 0
+            readonly property bool onLaunchPage: root.page === root.lastPage
+            readonly property real power: Math.max(charge, launch)
+
+            function startCharge() {
+                if (!onLaunchPage || !root.shown || launchAnim.running || launch > 0) return
+                chargeDown.stop()
+                chargeUp.duration = Math.max(1, 2800 * (1 - charge))
+                chargeUp.restart()
+            }
+
+            function stopCharge() {
+                if (launchAnim.running || launch > 0) return
+                chargeUp.stop()
+                chargeDown.restart()
+            }
+
+            function resetLaunch() {
+                chargeUp.stop()
+                chargeDown.stop()
+                launchAnim.stop()
+                charge = 0
+                launch = 0
+            }
+
+            NumberAnimation {
+                id: chargeUp
+                target: win
+                property: "charge"
+                to: 1
+                easing.type: Easing.InQuad
+                onFinished: launchAnim.restart()
+            }
+
+            NumberAnimation {
+                id: chargeDown
+                target: win
+                property: "charge"
+                to: 0
+                duration: 600
+                easing.type: Easing.OutCubic
+            }
+
+            SequentialAnimation {
+                id: launchAnim
+                NumberAnimation { target: win; property: "launch"; to: 1; duration: 1100; easing.type: Easing.InCubic }
+                ScriptAction { script: root.hide() }
+            }
+
+            FrameAnimation {
+                running: win.visible && win.power > 0
+                onTriggered: win.phase += frameTime * (0.15 + win.power * win.power * 2.6)
+            }
+
+            Connections {
+                target: root
+                function onPageChanged() { win.resetLaunch() }
+            }
+
             SequentialAnimation {
                 id: openAnim
                 NumberAnimation { target: win; property: "revealW"; to: 1; duration: 420; easing.type: Easing.OutCubic }
@@ -547,10 +609,13 @@ Scope {
                 target: root
                 function onShownChanged() {
                     if (root.shown && win.isTarget) {
+                        win.resetLaunch()
                         closeAnim.stop()
                         openAnim.restart()
                         Qt.callLater(() => keyScope.forceActiveFocus())
                     } else if (!root.shown) {
+                        chargeUp.stop()
+                        launchAnim.stop()
                         openAnim.stop()
                         win.contentReady = false
                         closeAnim.restart()
@@ -585,6 +650,7 @@ Scope {
                     anchors.centerIn: parent
                     width: win.sw
                     height: win.sh
+                    opacity: 1 - win.power
 
                     Repeater {
                         model: 36
@@ -627,6 +693,25 @@ Scope {
                     }
                 }
 
+                Repeater {
+                    model: 80
+                    delegate: Rectangle {
+                        id: streak
+                        required property int index
+                        readonly property real seed: Math.random()
+                        readonly property real rate: 0.5 + Math.random()
+
+                        visible: win.power > 0.02
+                        x: ((index * 0.618034) % 1) * stage.width
+                        y: ((seed + win.phase * rate) % 1) * (stage.height + height) - height
+                        width: index % 5 === 0 ? 3 : 2
+                        height: 3 + win.power * win.power * 240 * rate
+                        radius: width / 2
+                        color: index % 3 === 0 ? Theme.accentPrimary : Theme.textMain
+                        opacity: win.power * 0.55
+                    }
+                }
+
                 Rectangle {
                     anchors.top: parent.top
                     anchors.left: parent.left
@@ -644,7 +729,20 @@ Scope {
                     anchors.fill: parent
                     focus: true
 
+                    Keys.onReleased: event => {
+                        if (event.isAutoRepeat) return
+                        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
+                            win.stopCharge()
+                            event.accepted = true
+                        }
+                    }
+
                     Keys.onPressed: event => {
+                        if (win.onLaunchPage && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space)) {
+                            if (!event.isAutoRepeat) win.startCharge()
+                            event.accepted = true
+                            return
+                        }
                         switch (event.key) {
                         case Qt.Key_Escape:
                             root.hide()
@@ -665,6 +763,7 @@ Scope {
                         case Qt.Key_2:
                         case Qt.Key_3:
                         case Qt.Key_4:
+                        case Qt.Key_5:
                             root.page = Math.min(event.key - Qt.Key_1, root.lastPage)
                             break
                         default:
@@ -983,6 +1082,131 @@ Scope {
                                     }
                                 }
 
+
+                                PageSlot {
+                                    anchors.fill: parent
+                                    idx: 4
+                                    current: root.page
+
+                                    Item {
+                                        id: pad
+                                        anchors.fill: parent
+                                        readonly property real shakeX: Math.sin(win.phase * 41) * win.charge * win.charge * 9
+                                        readonly property real shakeY: Math.cos(win.phase * 53) * win.charge * win.charge * 6
+
+                                        Item {
+                                            id: ship
+                                            width: 130
+                                            height: 130
+                                            x: (pad.width - width) / 2 + pad.shakeX
+                                            y: 40 + pad.shakeY - win.charge * 26 - win.launch * (win.designH + 200)
+
+                                            Repeater {
+                                                model: 36
+                                                delegate: Rectangle {
+                                                    id: spark
+                                                    required property int index
+                                                    readonly property real seed: Math.random()
+                                                    readonly property real side: Math.random() * 2 - 1
+                                                    readonly property real t: (seed + win.phase * 1.8) % 1
+
+                                                    width: 4 + (1 - t) * 8 * win.power
+                                                    height: width
+                                                    radius: width / 2
+                                                    x: ship.width / 2 - width / 2 + side * (12 + t * 60)
+                                                    y: ship.height - 14 + t * (40 + win.power * 210)
+                                                    color: index % 3 === 0 ? Theme.textMain : Theme.accentPrimary
+                                                    opacity: (1 - t) * Math.min(1, win.power * 1.6)
+                                                }
+                                            }
+
+                                            SnowLogo {
+                                                anchors.fill: parent
+                                                color: Theme.accentPrimary
+                                                rotation: win.phase * 90
+                                            }
+                                        }
+
+                                        Item {
+                                            id: launcher
+                                            width: 260
+                                            height: 260
+                                            x: (pad.width - width) / 2 + pad.shakeX * 0.5
+                                            y: 260 + pad.shakeY * 0.5
+                                            opacity: 1 - win.launch
+
+                                            Repeater {
+                                                model: 3
+                                                delegate: Rectangle {
+                                                    required property int index
+                                                    readonly property real t: (win.phase * 0.9 + index / 3) % 1
+
+                                                    anchors.centerIn: parent
+                                                    width: 190 + t * 260
+                                                    height: width
+                                                    radius: width / 2
+                                                    color: "transparent"
+                                                    border.width: 2
+                                                    border.color: Theme.accentPrimary
+                                                    opacity: (1 - t) * win.charge * 0.7
+                                                }
+                                            }
+
+                                            Repeater {
+                                                model: 60
+                                                delegate: Rectangle {
+                                                    required property int index
+
+                                                    width: 4
+                                                    height: 16
+                                                    radius: 2
+                                                    x: launcher.width / 2 - width / 2 + Math.sin(index * Math.PI / 30) * 118
+                                                    y: launcher.height / 2 - height / 2 - Math.cos(index * Math.PI / 30) * 118
+                                                    rotation: index * 6
+                                                    color: index < win.charge * 60 ? Theme.accentPrimary : Theme.bgTrack
+                                                }
+                                            }
+
+                                            Rectangle {
+                                                anchors.centerIn: parent
+                                                width: 190
+                                                height: 190
+                                                radius: 95
+                                                color: startMouse.containsMouse || win.charge > 0 ? Theme.accentPrimary : Theme.accentSecondary
+                                                scale: 1 - (startMouse.pressed ? 0.05 : 0) + win.charge * 0.1
+
+                                                Behavior on color { ColorAnimation { duration: 160 } }
+
+                                                Text {
+                                                    anchors.centerIn: parent
+                                                    text: I18n.tr("Начать")
+                                                    color: Theme.bgPanelBattery
+                                                    font.pixelSize: 30
+                                                    font.bold: true
+                                                }
+
+                                                MouseArea {
+                                                    id: startMouse
+                                                    anchors.fill: parent
+                                                    hoverEnabled: true
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onPressed: win.startCharge()
+                                                    onReleased: win.stopCharge()
+                                                    onCanceled: win.stopCharge()
+                                                }
+                                            }
+                                        }
+
+                                        Text {
+                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            y: 540
+                                            text: I18n.tr("Зажми и держи")
+                                            color: Theme.textDim
+                                            font.pixelSize: 20
+                                            opacity: 1 - win.power
+                                        }
+                                    }
+                                }
                             }
 
                             RowLayout {
@@ -1044,7 +1268,9 @@ Scope {
 
                                 NavButton {
                                     primary: true
-                                    text: root.page < root.lastPage ? I18n.tr("Далее") : I18n.tr("Начать")
+                                    opacity: win.onLaunchPage ? 0 : 1
+                                    enabled: !win.onLaunchPage
+                                    text: I18n.tr("Далее")
                                     onClicked: root.next()
                                 }
                             }
